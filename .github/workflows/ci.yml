@@ -8,36 +8,40 @@ on:
 
 jobs:
   build-and-test:
-    name: Build & Test
+    name: Build, Security Audit & Test
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup .NET
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-          dotnet-quality: 'preview'
 
       - name: Restore dependencies
         run: dotnet restore CleanArchitecture.sln
 
+      - name: Audit NuGet packages for known vulnerabilities
+        shell: bash
+        run: |
+          OUTPUT=$(dotnet list CleanArchitecture.sln package --vulnerable --include-transitive)
+          echo "$OUTPUT"
+          if echo "$OUTPUT" | grep -q "has the following vulnerable packages"; then
+            echo "::error::Vulnerable NuGet dependencies detected!"
+            exit 1
+          fi
+
       - name: Build
         run: dotnet build CleanArchitecture.sln --no-restore --configuration Release
 
-      - name: Run Unit Tests
+      - name: Run All Tests (Domain, Application Unit & Integration)
         run: |
-          dotnet test tests/CleanArchitecture.Domain.UnitTests/CleanArchitecture.Domain.UnitTests.csproj \
+          dotnet test CleanArchitecture.sln \
             --no-build --configuration Release \
             --verbosity normal \
-            --logger "trx;LogFileName=domain-tests.trx"
-
-          dotnet test tests/CleanArchitecture.Application.UnitTests/CleanArchitecture.Application.UnitTests.csproj \
-            --no-build --configuration Release \
-            --verbosity normal \
-            --logger "trx;LogFileName=application-tests.trx"
+            --logger "trx"
 
       - name: Upload Test Results
         uses: actions/upload-artifact@v4
