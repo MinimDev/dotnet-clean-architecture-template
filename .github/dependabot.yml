@@ -9,8 +9,31 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # MassTransit v9+ switched from Apache-2.0 to a paid commercial license.
+      # Pin to Apache-2.0 v8.x series to keep the template 100% free & open source.
+      - dependency-name: "MassTransit*"
+        update-types: ["version-update:semver-major"]
+      # Keep framework-aligned packages on .NET 10 LTS (10.x) minor/security patches.
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.Security.Cryptography.*"
+        update-types: ["version-update:semver-major"]
+      # Avoid major test framework breaking changes until explicitly migrated.
+      - dependency-name: "xunit.v3"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

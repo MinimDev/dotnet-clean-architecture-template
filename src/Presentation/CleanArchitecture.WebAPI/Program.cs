@@ -108,6 +108,7 @@ builder.Services.AddApiVersioning(options =>
         new HeaderApiVersionReader("X-Api-Version")
     );
 })
+.AddMvc()
 .AddApiExplorer(options =>
 {
     options.GroupNameFormat = "'v'VVV";
