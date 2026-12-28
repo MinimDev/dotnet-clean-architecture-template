@@ -1,18 +1,23 @@
 using Asp.Versioning;
 using CleanArchitecture.Application.Common.Interfaces.Jobs;
+using CleanArchitecture.Application.Common.Security;
+using CleanArchitecture.Infrastructure.Identity.Security;
 using Hangfire;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CleanArchitecture.WebAPI.Controllers;
 
 /// <summary>
 /// Boilerplate controller demonstrating how to use Hangfire Background Jobs.
 /// </summary>
-[Authorize(Roles = "Admin")]
+[Authorize]
+[HasPermission(Permissions.Jobs.Manage)]
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
+[EnableRateLimiting("fixed")]
 public class JobsController : ControllerBase
 {
     private readonly IBackgroundJobClient _backgroundJobClient;

@@ -37,6 +37,11 @@ public static class Permissions
         public const string Manage = "Permissions.Notifications.Manage";
     }
 
+    public static class Jobs
+    {
+        public const string Manage = "Permissions.Jobs.Manage";
+    }
+
     public static IReadOnlyDictionary<string, List<string>> GetGrouped()
     {
         return new Dictionary<string, List<string>>
@@ -45,7 +50,8 @@ public static class Permissions
             ["Users"] = new() { Users.View, Users.ManageRoles, Users.ManagePermissions },
             ["Audit Logs"] = new() { AuditLogs.View },
             ["App Settings"] = new() { AppSettings.View, AppSettings.Edit },
-            ["Notifications"] = new() { Notifications.View, Notifications.Manage }
+            ["Notifications"] = new() { Notifications.View, Notifications.Manage },
+            ["Jobs"] = new() { Jobs.Manage }
         };
     }
 }

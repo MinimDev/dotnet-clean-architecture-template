@@ -186,38 +186,7 @@ builder.Services.AddOutputCache(options =>
 });
 
 // ─── Hangfire ─────────────────────────────────────────────────────────────────
-var hangfireConnectionString = builder.Configuration.GetConnectionString("HangfireConnection")
-    ?? throw new InvalidOperationException("Hangfire connection string not found.");
-
-if (!builder.Environment.IsEnvironment("Testing"))
-{
-    // Ensure Hangfire database exists before Hangfire tries to use it.
-    var builderObj = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(hangfireConnectionString);
-    var dbName = builderObj.InitialCatalog;
-    builderObj.InitialCatalog = "master";
-    using (var connection = new Microsoft.Data.SqlClient.SqlConnection(builderObj.ConnectionString))
-    {
-        connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = $"IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = '{dbName}') CREATE DATABASE [{dbName}]";
-        command.ExecuteNonQuery();
-    }
-
-    builder.Services.AddHangfire(configuration => configuration
-        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-        .UseSimpleAssemblyNameTypeSerializer()
-        .UseRecommendedSerializerSettings()
-        .UseSqlServerStorage(hangfireConnectionString, new SqlServerStorageOptions
-        {
-            CommandBatchMaxTimeout = TimeSpan.FromMinutes(5),
-            SlidingInvisibilityTimeout = TimeSpan.FromMinutes(5),
-            QueuePollInterval = TimeSpan.Zero,
-            UseRecommendedIsolationLevel = true,
-            DisableGlobalLocks = true
-        }));
-
-    builder.Services.AddHangfireServer();
-}
+builder.Services.AddHangfireInfrastructure(builder.Configuration, builder.Environment);
 
 // ─── Health Checks ────────────────────────────────────────────────────────────
 builder.Services.AddHealthChecks()
@@ -284,11 +253,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseOutputCache();
-
-if (!app.Environment.IsEnvironment("Testing"))
-{
-    app.UseHangfireDashboard("/hangfire");
-}
+app.UseHangfireDashboardIfEnabled();
 
 app.MapControllers();
 
