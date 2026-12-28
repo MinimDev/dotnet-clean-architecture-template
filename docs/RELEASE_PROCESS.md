@@ -11,7 +11,7 @@ The publishing workflow uses **GitHub Actions** with **NuGet OIDC Trusted Publis
 ### Step 1: Version Preparation & Release Notes
 Before initiating a release, ensure the following files are updated:
 1. **`Minimdev.CleanArchitecture.Template.csproj`**:
-   - Update `<Version>` (e.g., `1.8.0-rc1` or `1.8.0`).
+   - Update `<Version>` (e.g., `1.10.0-rc1` or `1.10.0`).
    - Update `<PackageReleaseNotes>` with a summary of new features and fixes.
 2. **`CHANGELOG.md`**:
    - Add the new version section following [Keep a Changelog](https://keepachangelog.com/).
@@ -19,19 +19,22 @@ Before initiating a release, ensure the following files are updated:
    - Ensure `README.md` and `docs/` reflect the latest capabilities.
 
 ### Step 2: Local Verification & Testing
-Execute compilation, the test suite, and verify package creation:
+Execute vulnerability auditing, compilation, the full 105-test suite, and verify package creation:
 ```bash
-# Ensure all unit tests & integration tests pass
+# 1. Audit all direct & transitive NuGet packages for known vulnerabilities
+dotnet list CleanArchitecture.sln package --vulnerable --include-transitive
+
+# 2. Ensure all Domain, Application Unit, Architecture, and Integration tests pass
 dotnet test CleanArchitecture.sln
 
-# Verify NuGet package creation (.nupkg)
+# 3. Verify NuGet template package creation (.nupkg)
 dotnet pack Minimdev.CleanArchitecture.Template.csproj -c Release
 ```
 
 ### Step 3: Commit & Push to `main` Branch
 ```bash
 git add .
-git commit -m "chore(release): prepare v1.8.0"
+git commit -m "chore(release): prepare v1.10.0"
 git push origin main
 ```
 
@@ -39,10 +42,10 @@ git push origin main
 Pushing a tag matching the `v*` pattern automatically triggers the GitHub Actions workflow to pack and publish the package to NuGet:
 ```bash
 # Create local git tag
-git tag v1.8.0
+git tag -a v1.10.0 -m "Release v1.10.0"
 
 # Push tag to remote repository
-git push origin v1.8.0
+git push origin v1.10.0
 ```
 
 ### Step 5: Monitoring & Release Verification

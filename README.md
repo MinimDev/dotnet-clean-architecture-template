@@ -111,11 +111,14 @@ YourProject/
 │       ├── YourProject.WebAPI/                        # 🚀 REST API: Versioning, Offline Scalar UI, Rate Limiting, OpenTelemetry
 │       └── YourProject.WebUI/                         # 🎨 Blazor Server: MudBlazor UI, Command Palette (Ctrl+K), PBAC Matrix, Themes
 ├── tests/
-│   ├── YourProject.Domain.UnitTests/                  # Domain invariant & business rule unit tests
-│   ├── YourProject.Application.UnitTests/             # CQRS handler & pipeline behavior tests
-│   └── YourProject.Application.IntegrationTests/     # End-to-end API tests with SQLite In-Memory (Zero SQL Server setup required!)
+│   ├── YourProject.Domain.UnitTests/                  # Domain invariant & business rule unit tests (12 tests)
+│   ├── YourProject.Application.UnitTests/             # CQRS handler, pipeline & Architecture convention tests (37 tests)
+│   └── YourProject.Application.IntegrationTests/      # End-to-end API, security & SQLite In-Memory tests (56 tests)
+├── Directory.Build.props                              # Shared MSBuild target framework & compiler properties
+├── Directory.Packages.props                           # Central Package Management (CPM) & transitive security pins
+├── .env.example                                       # Environment variable template for Docker & Production secrets
 ├── docker-compose.yml                                 # Ready-to-run SQL Server, RabbitMQ, and API stack
-├── Dockerfile                                         # Multi-stage production container build
+├── Dockerfile                                         # Multi-stage non-root ($APP_UID) production container build
 ├── YourProject.sln
 └── README.md
 ```
@@ -129,10 +132,10 @@ YourProject/
 * **Zero Runtime Reflection:** Handler discovery and pipeline generation happen during compilation via Roslyn Source Generators.
 * **Low Allocation (`ValueTask`):** Handlers utilize `ValueTask<TResult>` to eliminate GC heap allocations on the hot path.
 * **Full Pipeline Behaviours:**
-  1. `IdempotencyBehaviour` — Short-circuits duplicate requests via `Idempotency-Key` HTTP headers.
+  1. `IdempotencyBehaviour` — Short-circuits duplicate `POST/PUT/PATCH/DELETE` requests via `Idempotency-Key` HTTP headers, scoped per `{userId}:{RequestType}:{key}` with SHA-256 payload fingerprinting (`422` on payload mismatch) and per-key in-flight locking.
   2. `LoggingBehaviour` — Request logging and execution time tracking.
   3. `ValidationBehaviour` — Automatic input validation using FluentValidation.
-  4. `DomainEventPublishingBehaviour` — Automatically dispatches domain events to MassTransit after database commit.
+  4. `DomainEventPublishingBehaviour` — Drains post-commit domain events queued by `ApplicationDbContext.SaveChangesAsync` and dispatches them to MassTransit.
 
 ### 🔐 2. Enterprise PBAC Security (Permission-Based Access Control)
 * Replaces brittle role strings (`[Authorize(Roles = "Admin")]`) with granular permissions (`[HasPermission(Permissions.Products.Create)]`).
@@ -167,6 +170,15 @@ YourProject/
 ### 📄 7. Offline Scalar OpenAPI Documentation
 * Modern interactive API explorer available at `/scalar/v1`.
 * **100% Offline:** The JavaScript bundle (`scalar.min.js`) is served locally from `WebAPI/wwwroot`, ensuring complete reliability in isolated intranets, air-gapped networks, or secure enterprise VPCs.
+
+### 🛡️ 8. Production Security Hardening & Package Governance (New in v1.10.0)
+* **Fail-Fast JWT Secret Validation:** `JwtSecretValidator` blocks non-Development startup if `Jwt:Secret` is empty, shorter than 32 bytes, or left on the development placeholder.
+* **Environment-Aware Seeding:** `IdentityDatabaseSeeder` provisions demo accounts (`admin@localhost`, `member@localhost`) strictly in `Development`, while `Production` provisions roles/permissions and an optional admin via `Seed__Admin__Email` & `Seed__Admin__Password`.
+* **Per-Client IP Rate Limiting & Lockout:** Partitioned `auth` and `fixed` rate limiters per client IP (with `ForwardedHeaders` proxy support) prevent single-attacker global login DoS, paired with ASP.NET Identity account lockout (`5` failed attempts).
+* **Sanitized Error Responses & `traceId`:** `ExceptionHandlingMiddleware` omits internal exception messages on HTTP 500 outside `Development` and attaches `traceId` correlation across all error responses.
+* **Strict CQRS Data Access Split & Architecture Tests:** `Commands` mutate exclusively via `IUnitOfWork` + `IRepository<T>`, while `Queries` read via read-only `IApplicationDbContext` — automatically enforced in CI by reflection-based `DataAccessConventionTests`.
+* **Central Package Management (CPM):** Unified NuGet versions and transitive security overrides in `Directory.Packages.props` with automated vulnerability auditing (`dotnet list package --vulnerable --include-transitive`) in GitHub Actions CI.
+* **Clickable CLI Startup Banner:** Both WebAPI and WebUI print a clean clickable URL summary (`Scalar`, `Hangfire`, `Health`, `WebUI`) at the end of startup without noisy periodic OpenTelemetry console dumps.
 
 ---
 
@@ -211,7 +223,7 @@ dotnet ef database update \
 ```
 
 ### Step 3: Run the Solution
-Launch both the WebAPI and WebUI:
+Launch both the WebAPI and WebUI (each terminal prints a clean **Ctrl + Clickable** URL banner once ready):
 
 ```bash
 # Terminal 1: Run WebAPI
@@ -221,10 +233,20 @@ dotnet run --project "src/Presentation/YourProject.WebAPI"
 dotnet run --project "src/Presentation/YourProject.WebUI"
 ```
 
+```text
+  ──────────────────────────────────────────────────────────────
+  YourProject.WebAPI (Development) is ready!
+  Listening on      : http://localhost:5136
+  Scalar API Docs   : http://localhost:5136/scalar/v1
+  Hangfire Dashboard: http://localhost:5136/hangfire
+  Health Check      : http://localhost:5136/health
+  ──────────────────────────────────────────────────────────────
+```
+
 ### Step 4: Explore the Applications
 * **Blazor WebUI:** `http://localhost:5263`
-  * Default Admin: `admin@localhost` / `Admin123!`
-  * Default Member: `member@localhost` / `Member123!`
+  * Default Admin *(Development only)*: `admin@localhost` / `Admin123!`
+  * Default Member *(Development only)*: `member@localhost` / `Member123!`
 * **WebAPI (Default HTTP `http://localhost:5136`):**
   * **Scalar API Docs:** `http://localhost:5136/scalar/v1`
   * **Hangfire Dashboard:** `http://localhost:5136/hangfire`
@@ -238,10 +260,10 @@ dotnet run --project "src/Presentation/YourProject.WebUI"
 ### 🔐 Authentication
 | Method | Endpoint | Description | Rate Limit |
 |---|---|---|---|
-| `POST` | `/api/v1/Auth/register` | Register new user account | 10 req/min |
-| `POST` | `/api/v1/Auth/login` | Login, returns access token + refresh token | 10 req/min |
-| `POST` | `/api/v1/Auth/refresh` | Rotate expired access token with valid refresh token | 10 req/min |
-| `POST` | `/api/v1/Auth/revoke` | Revoke refresh token and invalidate session | Global |
+| `POST` | `/api/v1/Auth/register` | Register new user account *(togglable via `Registration:Enabled`)* | 10 req/min per IP |
+| `POST` | `/api/v1/Auth/login` | Login, returns access + refresh token *(account lockout after 5 failures)* | 10 req/min per IP |
+| `POST` | `/api/v1/Auth/refresh` | Rotate expired access token with valid refresh token | 10 req/min per IP |
+| `POST` | `/api/v1/Auth/revoke` | Revoke refresh token and invalidate session | 10 req/min per IP |
 
 ### 📦 Products (Catalog Module)
 | Method | Endpoint | Description | Required Permission |
@@ -281,11 +303,19 @@ dotnet run --project "src/Presentation/YourProject.WebUI"
 |---|---|---|---|
 | `GET` | `/api/v1/AuditLogs` | Filterable mutation audit trail (Entity, Action, Date, User) | `Permissions.AuditLogs.View` |
 
+### ⏱️ Background Jobs (Hangfire)
+| Method | Endpoint | Description | Required Permission |
+|---|---|---|---|
+| `POST` | `/api/v1/Jobs/fire-and-forget` | Enqueue an immediate background job | `Permissions.Jobs.Manage` |
+| `POST` | `/api/v1/Jobs/delayed` | Schedule a delayed background job | `Permissions.Jobs.Manage` |
+| `POST` | `/api/v1/Jobs/recurring` | Register or update a daily recurring CRON job | `Permissions.Jobs.Manage` |
+| `POST` | `/api/v1/Jobs/recurring/trigger` | Trigger a registered recurring job immediately | `Permissions.Jobs.Manage` |
+
 ---
 
 ## 🛠️ How to Add a New Feature (CQRS Guide)
 
-Adding a use case takes just 4 straightforward steps:
+Adding a use case follows the strict CQRS Read/Write convention enforced by `DataAccessConventionTests`:
 
 ### 1. Create Pure Entity (Domain)
 ```csharp
@@ -295,36 +325,91 @@ public class Customer : BaseAuditableEntity, ISoftDeletable
     public string Name { get; private set; } = string.Empty;
     public string Email { get; private set; } = string.Empty;
 
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAt { get; set; }
+    public string? DeletedBy { get; set; }
+
+    private Customer() { }
+
     public static Customer Create(string name, string email)
-        => new Customer { Name = name, Email = email };
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainException("Customer name cannot be empty.");
+
+        var customer = new Customer { Name = name.Trim(), Email = email.Trim() };
+        customer.AddDomainEvent(new CustomerCreatedEvent(customer.Id, customer.Name));
+        return customer;
+    }
 }
 ```
 
-### 2. Define Command & Handler (Application)
+### 2. Write Side — Define Command & Handler via `IUnitOfWork` (Application)
 ```csharp
 // src/Core/YourProject.Application/Features/Customers/Commands/CreateCustomer/CreateCustomerCommand.cs
 using Mediator;
-using CleanArchitecture.Application.Common.Models;
+using YourProject.Application.Common.Interfaces;
+using YourProject.Application.Common.Models;
+using YourProject.Domain.Entities;
+using YourProject.Domain.Exceptions;
 
 public record CreateCustomerCommand(string Name, string Email) : IRequest<Result<Guid>>;
 
 public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerCommand, Result<Guid>>
 {
-    private readonly IApplicationDbContext _context;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public CreateCustomerCommandHandler(IApplicationDbContext context) => _context = context;
+    public CreateCustomerCommandHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
     public async ValueTask<Result<Guid>> Handle(CreateCustomerCommand request, CancellationToken ct)
     {
-        var customer = Customer.Create(request.Name, request.Email);
-        _context.Customers.Add(customer);
-        await _context.SaveChangesAsync(ct);
-        return Result<Guid>.Success(customer.Id);
+        try
+        {
+            var customer = Customer.Create(request.Name, request.Email);
+            _unitOfWork.Repository<Customer>().Add(customer);
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            return Result<Guid>.Success(customer.Id);
+        }
+        catch (DomainException ex)
+        {
+            return Result<Guid>.Failure(ex.Message);
+        }
     }
 }
 ```
 
-### 3. Expose via Controller (Presentation)
+### 3. Read Side — Define Query & Handler via Read-Only `IApplicationDbContext` (Application)
+```csharp
+// src/Core/YourProject.Application/Features/Customers/Queries/GetCustomers/GetCustomersQuery.cs
+using Mapster;
+using Mediator;
+using Microsoft.EntityFrameworkCore;
+using YourProject.Application.Common.Interfaces;
+using YourProject.Application.Common.Models;
+
+public record CustomerDto(Guid Id, string Name, string Email);
+public record GetCustomersQuery(int PageNumber = 1, int PageSize = 10) : IRequest<Result<PaginatedList<CustomerDto>>>;
+
+public class GetCustomersQueryHandler : IRequestHandler<GetCustomersQuery, Result<PaginatedList<CustomerDto>>>
+{
+    private readonly IApplicationDbContext _context;
+
+    public GetCustomersQueryHandler(IApplicationDbContext context) => _context = context;
+
+    public async ValueTask<Result<PaginatedList<CustomerDto>>> Handle(GetCustomersQuery request, CancellationToken ct)
+    {
+        var dtos = _context.Customers
+            .AsNoTracking()
+            .OrderBy(c => c.Name)
+            .ProjectToType<CustomerDto>();
+
+        var page = await PaginatedList<CustomerDto>.CreateAsync(dtos, request.PageNumber, request.PageSize);
+        return Result<PaginatedList<CustomerDto>>.Success(page);
+    }
+}
+```
+
+### 4. Expose via Controller (Presentation)
 ```csharp
 // src/Presentation/YourProject.WebAPI/Controllers/CustomersController.cs
 using Mediator;
@@ -333,6 +418,7 @@ using Mediator;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
+[EnableRateLimiting("fixed")]
 public class CustomersController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -349,7 +435,7 @@ public class CustomersController : ControllerBase
 }
 ```
 
-### 4. Switchable Messaging (Optional)
+### 5. Switchable Messaging (Optional)
 If you need asynchronous reactions, MassTransit will automatically discover and register your consumers:
 ```csharp
 public sealed class CustomerCreatedConsumer : IConsumer<CustomerCreatedEvent>
@@ -369,32 +455,36 @@ public sealed class CustomerCreatedConsumer : IConsumer<CustomerCreatedEvent>
 Spin up the entire solution including SQL Server and the WebAPI with a single command:
 
 ```bash
-# Start all containers in the background
+# 1. Copy environment variables template and configure secrets
+cp .env.example .env
+
+# 2. Start all containers in the background
 docker-compose up -d
 
-# Check running status
+# 3. Check running status
 docker-compose ps
 
-# Stop containers
+# 4. Stop containers
 docker-compose down
 ```
 
-The WebAPI will be reachable at `http://localhost:8080` (remember to copy `.env.example` to `.env` before running `docker-compose up -d`).
+The WebAPI will be reachable at `http://localhost:8080`.
 
 ---
 
-## 🔒 Security Defaults & CQRS Data Access Convention
+## 🔒 Security Configuration Reference (v1.10.0)
 
-### Production-Hardened Security Defaults
-* **Startup JWT Secret Enforcement:** Non-Development environments fail fast at startup if `Jwt:Secret` (`Jwt__Secret`) is empty, shorter than 32 bytes, or set to the development placeholder.
-* **Environment-Aware Seeding:** Demo accounts (`admin@localhost` / `member@localhost`) are seeded **only** in `Development`. In `Production`, configure `Seed__Admin__Email` and `Seed__Admin__Password` to provision an initial administrator.
-* **Per-Client Rate Limiting & Account Lockout:** Auth and API rate limiters are partitioned per client IP (with `ForwardedHeaders` support) alongside ASP.NET Identity account lockout after 5 failed login attempts.
-* **Scoped Idempotency:** `Idempotency-Key` cache entries are isolated per `{userId}:{RequestType}:{key}`, protected by in-flight locks, and reject payload tampering with `422 Unprocessable Entity`.
-* **Least-Privilege Hangfire & Sanitized Errors:** Hangfire auto-DB creation and `/hangfire` dashboard are disabled outside `Development` by default, and HTTP 500 responses hide internal exception details in production while providing `traceId` correlation.
-
-### CQRS Data Access Convention (Enforced by Architecture Tests)
-* **Commands (`*.Commands.*`):** Must inject `IUnitOfWork` (`+ IRepository<T>`) and never `IApplicationDbContext`. Domain events are queued only after `SaveChangesAsync` commits.
-* **Queries (`*.Queries.*`):** Must inject read-only `IApplicationDbContext` (which intentionally does not expose `SaveChangesAsync`), using `AsNoTracking()` and DTO projection.
+| Setting / Env Var | Development Default | Production Default | Purpose |
+|---|---|---|---|
+| `Jwt:Secret` (`Jwt__Secret`) | Placeholder in `appsettings.Development.json` | **Required** (`>= 32` bytes, non-placeholder) | Validated at startup by `JwtSecretValidator` |
+| `Seed:Admin:Email` & `Seed:Admin:Password` | Seeds demo `admin@localhost` & `member@localhost` | Not seeded unless configured | Prevents default credentials in production (`IdentityDatabaseSeeder`) |
+| `Registration:Enabled` | `true` | `true` *(set `false` for internal apps)* | Controls public `/api/v1/Auth/register` endpoint (`403` when disabled) |
+| `Identity:Lockout:MaxFailedAccessAttempts` | `5` (`15m` duration) | `5` (`15m` duration) | Protects accounts against credential stuffing / brute-force |
+| `RateLimiting:Auth:PermitLimit` | `10` req/min **per IP** | `10` req/min **per IP** | Per-client IP partition (prevents global login DoS) |
+| `ForwardedHeaders:KnownProxies` | Loopback only | Loopback + configured proxy IPs | Safely resolves client IP behind reverse proxies |
+| `Hangfire:AutoCreateDatabase` | `true` | `false` *(least-privilege)* | Parameterized `CREATE DATABASE` bootstrap |
+| `Hangfire:Dashboard:Enabled` | `true` *(local-only filter)* | `false` | Controls `/hangfire` dashboard exposure |
+| `OpenTelemetry:EnableConsoleExporter` | `false` | `false` | Opt-in raw OTel console metric/log dumps (keeps CLI output clean) |
 
 ---
 

@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Expanded Automated Test Suite (105 Tests)**: Added `Domain.UnitTests` entity invariant tests, reflection-based `DataAccessConventionTests` architecture tests, startup security & middleware tests, per-IP rate limiting, lockout, and concurrent idempotency integration tests, all executed automatically in GitHub Actions CI.
+- **Clickable CLI Startup URL Banner (`DX`)**: Both `WebAPI` and `WebUI` now print a clean, clickable URL summary (`Scalar`, `Hangfire`, `Health`, `WebUI`) on `ApplicationStarted`, with raw OpenTelemetry console metric/log dumps moved behind opt-in `OpenTelemetry:EnableConsoleExporter` (`false` by default) so terminal ports never scroll out of view.
 
 ## [1.9.1] - 2026-11-24
 

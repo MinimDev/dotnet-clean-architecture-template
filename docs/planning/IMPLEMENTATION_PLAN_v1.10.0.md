@@ -1,9 +1,28 @@
 # 🛡️ Implementation Plan — v1.10.0 "Hardening & Consistency"
 
-> **Proyek:** `CleanArchitechtureTemplateSolution` (baseline: `v1.9.1`, commit `2220404`)
-> **Cakupan:** P1 (keamanan & koreksi cepat) → P2 (maintainability & konsistensi arsitektur)
-> **Estimasi:** ±5 sesi kerja (P1 ≈ 2–3, P2 ≈ 2–3)
-> **Dokumen ini berisi:** (1) keputusan yang perlu persetujuan, (2) temuan keamanan, (3) penjelasan Dual Data Access Pattern, (4) task P1, (5) task P2, (6) urutan eksekusi & gate verifikasi.
+> **Target Version:** `1.10.0` (baseline: `v1.9.1`, commit `2220404`)  
+> **Release Date:** 2026-12-28  
+> **Status:** ✅ **Completed & Verified (105/105 Tests Passing · 0 Vulnerable Packages)**  
+> **Scope:** P1 (Security & Quick Fixes) → P2 (CQRS Consistency, Central Package Management & Runtime/DX Polish)
+
+---
+
+## 📊 Overall Execution Status
+
+| Task | Feature / Area | Status | Commit |
+|---|---|---|---|
+| **P1-1** | Eliminate vulnerable transitive dependencies & replace legacy `Microsoft.AspNetCore.Http` with `FrameworkReference` (`SEC-08`) | ✅ Completed | `5033c23` |
+| **P1-2** | Environment-aware `IdentityDatabaseSeeder` (demo users in `Development` only; `Seed:Admin:*` in `Production`) (`SEC-01`) | ✅ Completed | `cf6c3b5` |
+| **P1-3** | Fail-fast `JwtSecretValidator` at startup & externalized secrets (`.env.example`) (`SEC-02`) | ✅ Completed | `0cf63e7` |
+| **P1-4** | Parameterized Hangfire DB bootstrap, gated dashboard, and PBAC `Permissions.Jobs.Manage` on `JobsController` (`SEC-06`, `SEC-07`) | ✅ Completed | `a4cbb21` |
+| **P1-5** | Sanitized non-dev 500 responses with `traceId` & removed generic `catch (Exception)` from 12 handlers (`SEC-05`, `REL-01`) | ✅ Completed | `28f6b1c` |
+| **P1-6** | Per-client IP rate limiting (`ForwardedHeaders`) & Identity account lockout (`SEC-04`) | ✅ Completed | `c8922f7` |
+| **P1-7** | User/type-scoped idempotency cache, SHA-256 payload fingerprint (`422`), and per-key in-flight `SemaphoreSlim` lock (`SEC-03`) | ✅ Completed | `76a72fd` |
+| **P1-8** | Real `Domain.UnitTests` entity invariant suite & full test + vulnerability audit gate in GitHub Actions CI | ✅ Completed | `53fa9b6` |
+| **P2-1** | CQRS Data Access Split (Option A), post-commit domain event queue, `UnitOfWork` lifecycle fix (`REL-03`), & `DataAccessConventionTests` | ✅ Completed | `d14ec6e` |
+| **P2-2** | Central Package Management (`Directory.Packages.props`), pure 0-package `Domain` layer, fixed non-root `Dockerfile` (`REL-02`, `SEC-10`), & Dependabot | ✅ Completed | `cd53ed6` |
+| **P2-3** | Runtime hardening (`Registration:Enabled`, `UseHsts()`, startup crash non-zero exit `REL-04`) | ✅ Completed | `91965c4` |
+| **P2-4** | Documentation sync, ArchStudio `.sbn` & DI repository sync (`a3a786a`), and Clickable CLI Startup URL Banner (`9b5f86b`) | ✅ Completed | `40f48d5` |
 
 ---
 
@@ -27,16 +46,16 @@
 
 | ID | Severity | Temuan | Lokasi | Prioritas |
 |---|---|---|---|---|
-| SEC-01 | 🔴 High | Akun `admin@localhost`/`Admin123!` & `member@localhost`/`Member123!` ter-seed di **semua** environment selain `Testing` (termasuk Production) | [Program.cs L318-L355](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/src/Presentation/CleanArchitecture.WebAPI/Program.cs#L318-L355) | P1 |
-| SEC-02 | 🔴 High | JWT secret placeholder ter-commit di `appsettings.json` & `docker-compose.yml`, **tanpa validasi startup**. Jika lupa diganti, siapa pun bisa memalsukan token (termasuk klaim permission/Admin) | [appsettings.json](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/src/Presentation/CleanArchitecture.WebAPI/appsettings.json), [docker-compose.yml](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/docker-compose.yml) | P1 |
-| SEC-03 | 🟠 Medium | **Cache idempotency tidak di-scope per user & tipe request.** Key cache hanya `idempotency:{key}`. User B yang memakai key yang sama mendapat response user A (kebocoran data) atau command B **tidak dieksekusi** (silent drop); mismatch tipe → deserialisasi `TResponse` salah. Berlaku juga untuk GET jika header dikirim | [IdempotencyService.cs L80-L81](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/src/Infrastructure/CleanArchitecture.Infrastructure.Shared/Services/IdempotencyService.cs#L80-L81), [HttpIdempotencyKeyAccessor.cs](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/src/Presentation/CleanArchitecture.WebAPI/Services/HttpIdempotencyKeyAccessor.cs) | P1 |
-| SEC-04 | 🟠 Medium | **Rate limiter bersifat global, bukan per-client.** `AddFixedWindowLimiter("auth")` memakai satu partisi bersama → 10 request/menit *total seluruh pengguna*. Satu penyerang bisa membuat login semua orang 429 (DoS). Selain itu `CheckPasswordSignInAsync(..., lockoutOnFailure: false)` → tidak ada lockout per akun | [Program.cs L113-L151](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/src/Presentation/CleanArchitecture.WebAPI/Program.cs#L113-L151), [AuthController.cs L90](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/src/Presentation/CleanArchitecture.WebAPI/Controllers/AuthController.cs#L90) | P1 |
-| SEC-05 | 🟠 Medium | **Kebocoran detail internal.** (a) Middleware mengirim `exception.Message` sebagai `Details` untuk HTTP 500 di semua environment. (b) 12 handler `catch (Exception ex)` mengembalikan `ex.Message` ke klien (pesan SQL/EF dapat bocor) **dan** menelan exception sehingga tidak pernah ter-log | [ExceptionHandlingMiddleware.cs L62-L66](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/src/Presentation/CleanArchitecture.WebAPI/Middleware/ExceptionHandlingMiddleware.cs#L62-L66), 12 handler di `Application/Features/**` | P1 |
-| SEC-06 | 🟡 Low-Med | SQL ter-interpolasi saat auto-create database Hangfire (`CREATE DATABASE [{dbName}]`); startup juga mewajibkan hak `CREATE DATABASE` (melanggar least-privilege) | [Program.cs L195-L204](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/src/Presentation/CleanArchitecture.WebAPI/Program.cs#L195-L204) | P1 |
-| SEC-07 | 🟡 Low-Med | Dashboard Hangfire tanpa kebijakan eksplisit. ⚠️ **Koreksi analisa sebelumnya:** default Hangfire sebenarnya *local-only*, bukan terbuka. Risiko nyata: di belakang reverse proxy semua request tampak berasal dari loopback (bypass), dan tidak ada jalur akses remote yang sah | [Program.cs L288-L291](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/src/Presentation/CleanArchitecture.WebAPI/Program.cs#L288-L291) | P1 |
+| SEC-01 | 🔴 High | Akun `admin@localhost`/`Admin123!` & `member@localhost`/`Member123!` ter-seed di **semua** environment selain `Testing` (termasuk Production) | [Program.cs L318-L355](../../src/Presentation/CleanArchitecture.WebAPI/Program.cs#L318-L355) | P1 |
+| SEC-02 | 🔴 High | JWT secret placeholder ter-commit di `appsettings.json` & `docker-compose.yml`, **tanpa validasi startup**. Jika lupa diganti, siapa pun bisa memalsukan token (termasuk klaim permission/Admin) | [appsettings.json](../../src/Presentation/CleanArchitecture.WebAPI/appsettings.json), [docker-compose.yml](../../docker-compose.yml) | P1 |
+| SEC-03 | 🟠 Medium | **Cache idempotency tidak di-scope per user & tipe request.** Key cache hanya `idempotency:{key}`. User B yang memakai key yang sama mendapat response user A (kebocoran data) atau command B **tidak dieksekusi** (silent drop); mismatch tipe → deserialisasi `TResponse` salah. Berlaku juga untuk GET jika header dikirim | [IdempotencyService.cs L80-L81](../../src/Infrastructure/CleanArchitecture.Infrastructure.Shared/Services/IdempotencyService.cs#L80-L81), [HttpIdempotencyKeyAccessor.cs](../../src/Presentation/CleanArchitecture.WebAPI/Services/HttpIdempotencyKeyAccessor.cs) | P1 |
+| SEC-04 | 🟠 Medium | **Rate limiter bersifat global, bukan per-client.** `AddFixedWindowLimiter("auth")` memakai satu partisi bersama → 10 request/menit *total seluruh pengguna*. Satu penyerang bisa membuat login semua orang 429 (DoS). Selain itu `CheckPasswordSignInAsync(..., lockoutOnFailure: false)` → tidak ada lockout per akun | [Program.cs L113-L151](../../src/Presentation/CleanArchitecture.WebAPI/Program.cs#L113-L151), [AuthController.cs L90](../../src/Presentation/CleanArchitecture.WebAPI/Controllers/AuthController.cs#L90) | P1 |
+| SEC-05 | 🟠 Medium | **Kebocoran detail internal.** (a) Middleware mengirim `exception.Message` sebagai `Details` untuk HTTP 500 di semua environment. (b) 12 handler `catch (Exception ex)` mengembalikan `ex.Message` ke klien (pesan SQL/EF dapat bocor) **dan** menelan exception sehingga tidak pernah ter-log | [ExceptionHandlingMiddleware.cs L62-L66](../../src/Presentation/CleanArchitecture.WebAPI/Middleware/ExceptionHandlingMiddleware.cs#L62-L66), 12 handler di `Application/Features/**` | P1 |
+| SEC-06 | 🟡 Low-Med | SQL ter-interpolasi saat auto-create database Hangfire (`CREATE DATABASE [{dbName}]`); startup juga mewajibkan hak `CREATE DATABASE` (melanggar least-privilege) | [Program.cs L195-L204](../../src/Presentation/CleanArchitecture.WebAPI/Program.cs#L195-L204) | P1 |
+| SEC-07 | 🟡 Low-Med | Dashboard Hangfire tanpa kebijakan eksplisit. ⚠️ **Koreksi analisa sebelumnya:** default Hangfire sebenarnya *local-only*, bukan terbuka. Risiko nyata: di belakang reverse proxy semua request tampak berasal dari loopback (bypass), dan tidak ada jalur akses remote yang sah | [Program.cs L288-L291](../../src/Presentation/CleanArchitecture.WebAPI/Program.cs#L288-L291) | P1 |
 | SEC-08 | 🟡 Low | Warning kerentanan transitif `NU1902` (`WebUtilities 2.3.13` via `Microsoft.AspNetCore.Http 2.3.x` legacy) dan `NU1903` (`Cryptography.Pkcs/Xml`) | semua `.csproj` | P1 |
-| SEC-09 | 🟡 Low | Self-registration terbuka tanpa konfirmasi email & tanpa flag untuk mematikannya | [AuthController.cs L40-L75](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/src/Presentation/CleanArchitecture.WebAPI/Controllers/AuthController.cs#L40-L75) | P2 |
-| SEC-10 | 🟡 Low | `Dockerfile` berjalan sebagai **root**; `docker-compose.yml` memakai `SA` + `ASPNETCORE_ENVIRONMENT=Development` + secret hard-coded (aman untuk lokal, berbahaya bila disalin ke prod) | [Dockerfile](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/Dockerfile), [docker-compose.yml](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/docker-compose.yml) | P2 |
+| SEC-09 | 🟡 Low | Self-registration terbuka tanpa konfirmasi email & tanpa flag untuk mematikannya | [AuthController.cs L40-L75](../../src/Presentation/CleanArchitecture.WebAPI/Controllers/AuthController.cs#L40-L75) | P2 |
+| SEC-10 | 🟡 Low | `Dockerfile` berjalan sebagai **root**; `docker-compose.yml` memakai `SA` + `ASPNETCORE_ENVIRONMENT=Development` + secret hard-coded (aman untuk lokal, berbahaya bila disalin ke prod) | [Dockerfile](../../Dockerfile), [docker-compose.yml](../../docker-compose.yml) | P2 |
 | SEC-11 | ⚪ Info | `JobsController` memakai `[Authorize(Roles="Admin")]` (bukan PBAC seperti klaim template); tidak ada `UseHsts()` di WebAPI; `AllowedHosts: "*"` | beberapa file | P2 |
 
 ### 1.2 Temuan Keandalan Terkait (bukan keamanan murni, tapi ditemukan saat audit)
@@ -64,7 +83,7 @@
 
 ### 2.1 Kondisi Aktual (hasil pemetaan kode)
 
-Kedua abstraksi **di-register Scoped dan menunjuk ke satu instance `ApplicationDbContext` yang sama** ([DependencyInjection.cs L32-L36](file:///d:/MPR/Dev%20REV/OneVision/CleanArchitechtureTemplateSolution/src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/DependencyInjection.cs#L32-L36)). Artinya satu `ChangeTracker`, satu transaksi implisit, tidak ada risiko data tidak sinkron. Masalahnya bukan di mekanisme, melainkan **tidak ada aturan kapan memakai yang mana**:
+Kedua abstraksi **di-register Scoped dan menunjuk ke satu instance `ApplicationDbContext` yang sama** ([DependencyInjection.cs L32-L36](../../src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/DependencyInjection.cs#L32-L36)). Artinya satu `ChangeTracker`, satu transaksi implisit, tidak ada risiko data tidak sinkron. Masalahnya bukan di mekanisme, melainkan **tidak ada aturan kapan memakai yang mana**:
 
 | Konsumen | Memakai | Peran |
 |---|---|---|
