@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CleanArchitecture.Application.Common.Exceptions;
 using FluentValidation;
 
 namespace CleanArchitecture.WebAPI.Middleware;
@@ -74,6 +75,11 @@ public class ExceptionHandlingMiddleware
             case KeyNotFoundException:
                 response.StatusCode = (int)HttpStatusCode.NotFound;
                 errorResponse.Message = "Resource not found";
+                break;
+
+            case IdempotencyConflictException conflictException:
+                response.StatusCode = StatusCodes.Status422UnprocessableEntity;
+                errorResponse.Message = conflictException.Message;
                 break;
 
             default:

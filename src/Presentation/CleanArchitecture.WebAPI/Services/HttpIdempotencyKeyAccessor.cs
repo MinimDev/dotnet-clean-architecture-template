@@ -5,7 +5,8 @@ namespace CleanArchitecture.WebAPI.Services;
 
 /// <summary>
 /// Implementasi <see cref="IIdempotencyKeyAccessor"/> untuk WebAPI.
-/// Membaca nilai header HTTP <c>Idempotency-Key</c> dari request yang masuk via <see cref="IHttpContextAccessor"/>.
+/// Hanya mengembalikan nilai header HTTP <c>Idempotency-Key</c> pada metode mutasi
+/// (<c>POST</c>, <c>PUT</c>, <c>PATCH</c>, <c>DELETE</c>) dan mengabaikannya pada <c>GET</c>/<c>HEAD</c>.
 /// </summary>
 public class HttpIdempotencyKeyAccessor : IIdempotencyKeyAccessor
 {
@@ -22,6 +23,16 @@ public class HttpIdempotencyKeyAccessor : IIdempotencyKeyAccessor
     {
         var httpContext = _httpContextAccessor.HttpContext;
         if (httpContext is null)
+            return null;
+
+        var method = httpContext.Request.Method;
+        var isMutatingMethod =
+            HttpMethods.IsPost(method) ||
+            HttpMethods.IsPut(method) ||
+            HttpMethods.IsPatch(method) ||
+            HttpMethods.IsDelete(method);
+
+        if (!isMutatingMethod)
             return null;
 
         if (httpContext.Request.Headers.TryGetValue(HeaderName, out var keyValues))

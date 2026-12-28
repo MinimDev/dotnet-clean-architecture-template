@@ -5,35 +5,29 @@ namespace CleanArchitecture.Application.Common.Interfaces;
 /// </summary>
 /// <param name="SerializedResponse">Response body yang sudah di-serialize ke JSON string.</param>
 /// <param name="CachedAt">Waktu saat response pertama kali di-cache.</param>
-public record IdempotencyResult(string SerializedResponse, DateTime CachedAt);
+/// <param name="RequestHash">SHA-256 fingerprint payload request asli untuk mendeteksi penyalahgunaan key dengan payload berbeda.</param>
+public record IdempotencyResult(string SerializedResponse, DateTime CachedAt, string? RequestHash = null);
 
 /// <summary>
-/// Abstraksi untuk menyimpan dan mengambil cached response berdasarkan Idempotency Key.
-/// Digunakan oleh <see cref="CleanArchitecture.Application.Common.Behaviours.IdempotencyBehaviour{TRequest, TResponse}"/>
-/// untuk mencegah pemrosesan duplikat pada request yang sama.
-///
-/// Implementasi: <see cref="CleanArchitecture.Infrastructure.Shared.Services.IdempotencyService"/>
-///
-/// Cara menggunakan (dari HTTP Client):
-/// <code>
-/// POST /api/v1/products
-/// Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
-/// </code>
+/// Abstraksi untuk mengunci eksekusi in-flight serta menyimpan dan mengambil cached response
+/// berdasarkan Idempotency Key yang sudah di-scope per user dan tipe request.
 /// </summary>
 public interface IIdempotencyService
 {
     /// <summary>
-    /// Mengambil cached response berdasarkan idempotency key.
-    /// Mengembalikan null jika key belum pernah diproses atau sudah expired.
+    /// Mengakuisisi kunci eksklusif (in-flight lock) untuk <paramref name="scopedKey"/>
+    /// agar request duplikat paralel menunggu request pertama selesai dan dilayani dari cache.
     /// </summary>
-    /// <param name="idempotencyKey">Key unik yang dikirim oleh client (biasanya Guid).</param>
-    Task<IdempotencyResult?> GetCachedResponseAsync(string idempotencyKey);
+    Task<IAsyncDisposable> AcquireLockAsync(string scopedKey, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Menyimpan response ke cache setelah request berhasil diproses.
+    /// Mengambil cached response berdasarkan scoped idempotency key.
+    /// Mengembalikan null jika key belum pernah diproses atau sudah expired.
     /// </summary>
-    /// <param name="idempotencyKey">Key unik yang dikirim oleh client.</param>
-    /// <param name="serializedResponse">Response body dalam bentuk JSON string.</param>
-    /// <param name="ttl">Durasi cache. Default mengikuti konfigurasi <c>Idempotency:CacheDurationHours</c>.</param>
-    Task CacheResponseAsync(string idempotencyKey, string serializedResponse, TimeSpan ttl);
+    Task<IdempotencyResult?> GetCachedResponseAsync(string scopedKey);
+
+    /// <summary>
+    /// Menyimpan response beserta fingerprint payload ke cache setelah request berhasil diproses.
+    /// </summary>
+    Task CacheResponseAsync(string scopedKey, string serializedResponse, TimeSpan ttl, string? requestHash = null);
 }
