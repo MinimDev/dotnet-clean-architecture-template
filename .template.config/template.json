@@ -28,6 +28,7 @@
             "*.nuspec",
             "*.csproj",
             ".vs/**",
+            ".env",
             "bin/**",
             "obj/**",
             "icon.png",

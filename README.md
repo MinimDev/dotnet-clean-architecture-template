@@ -8,7 +8,7 @@
 [![Frontend: MudBlazor](https://img.shields.io/badge/Frontend-MudBlazor-7e6fff.svg?style=flat-square&logo=blazor)](https://mudblazor.com/)
 [![ORM: EF Core 10](https://img.shields.io/badge/ORM-EF_Core_10-22c55e.svg?style=flat-square)](https://learn.microsoft.com/ef/core/)
 [![NuGet](https://img.shields.io/nuget/v/Minimdev.CleanArchitecture.Template.svg?style=flat-square&logo=nuget&color=004880)](https://www.nuget.org/packages/Minimdev.CleanArchitecture.Template)
-[![Tests: 100% Passing](https://img.shields.io/badge/Tests-39%2F39_Passing-brightgreen.svg?style=flat-square)](https://github.com/MinimDev/dotnet-clean-architecture-template/tree/main/tests)
+[![Tests: 100% Passing](https://img.shields.io/badge/Tests-105%2F105_Passing-brightgreen.svg?style=flat-square)](https://github.com/MinimDev/dotnet-clean-architecture-template/tree/main/tests)
 
 ---
 
@@ -36,17 +36,20 @@ dotnet build
 
 Most Clean Architecture templates offer bare-bones skeletons with legacy reflection and mock implementations. **Minimdev Clean Architecture** is built from the ground up to be an **enterprise workhorse** that you can immediately take to production:
 
-| Feature | Minimdev Clean Architecture v1.9.0 | Traditional Templates |
+| Feature | Minimdev Clean Architecture v1.10.0 | Traditional Templates |
 |---|---|---|
 | **CQRS Dispatcher** | 🚀 **Source-Generated `Mediator`** (Compile-time, zero reflection, `ValueTask` zero-allocation, Native AOT ready) | 🐢 Reflection-heavy `MediatR` |
 | **Licensing** | 🛡️ **100% Free & Open Source (MIT)** — Zero royalty, no commercial license friction | ⚠️ MediatR v13+ dual-license / commercial keys |
-| **Pure Domain Layer** | 💎 **Zero External Package Dependencies** | ❌ Tied to 3rd-party `INotification` packages |
+| **Pure Domain Layer** | 💎 **Zero External Package Dependencies** (`CleanArchitecture.Domain` has 0 NuGet packages) | ❌ Tied to 3rd-party `INotification` packages |
+| **CQRS Data Access** | 🧭 **Strict Read/Write Split** (`IUnitOfWork` for Commands, read-only `IApplicationDbContext` for Queries — enforced by Architecture Tests) | ⚠️ Mixed DbContext & Repository calls without guardrails |
+| **Production Security** | 🔒 **Hardened Defaults** (Startup JWT secret validation, per-IP rate limiting + lockout, user-scoped idempotency with SHA-256 payload hash, non-root Docker) | ❌ Hardcoded dev secrets & global rate limiters |
 | **Authorization** | 🔐 **Granular PBAC (Permission-Based Access Control)** with dynamic policy provider & UI matrix | ❌ Hardcoded string roles (`[Authorize(Roles = "Admin")]`) |
 | **Audit Trail** | 📜 **Automated JSON Property Diffing** (`OldValues` vs `NewValues`) with side-by-side WebUI diff modal | ❌ Basic timestamps only or none |
 | **In-App Notifications** | 🔔 **Reactive State Management** with instant badge pulse & MassTransit/Hangfire triggers | ❌ Missing or raw WebSockets without state |
 | **Interactive UI** | 🎨 **Modern MudBlazor Server** with Spotlight Command Palette (`Ctrl + K`), 6 theme presets, & breadcrumbs | ❌ Static Razor pages or no frontend |
 | **API Documentation** | 📄 **100% Offline Scalar OpenAPI UI** (`scalar.min.js` bundled locally for air-gapped intranets) | ❌ Swagger dependent on public CDN assets |
-| **Testing Pyramid** | 🧪 **39 Automated Tests** (Unit + SQLite In-Memory `WebApplicationFactory` Integration Tests) | ⚠️ Few or broken test suites |
+| **Package Governance** | 📦 **Central Package Management** (`Directory.Packages.props` with transitive security pinning & CI vuln audit) | ⚠️ Scattered package versions across `.csproj` files |
+| **Testing Pyramid** | 🧪 **105 Automated Tests** (Domain + Application Unit + Architecture + SQLite In-Memory Integration Tests) | ⚠️ Few or broken test suites |
 
 ---
 
@@ -376,16 +379,31 @@ docker-compose ps
 docker-compose down
 ```
 
-The WebAPI will be reachable at `http://localhost:8080`.
+The WebAPI will be reachable at `http://localhost:8080` (remember to copy `.env.example` to `.env` before running `docker-compose up -d`).
+
+---
+
+## 🔒 Security Defaults & CQRS Data Access Convention
+
+### Production-Hardened Security Defaults
+* **Startup JWT Secret Enforcement:** Non-Development environments fail fast at startup if `Jwt:Secret` (`Jwt__Secret`) is empty, shorter than 32 bytes, or set to the development placeholder.
+* **Environment-Aware Seeding:** Demo accounts (`admin@localhost` / `member@localhost`) are seeded **only** in `Development`. In `Production`, configure `Seed__Admin__Email` and `Seed__Admin__Password` to provision an initial administrator.
+* **Per-Client Rate Limiting & Account Lockout:** Auth and API rate limiters are partitioned per client IP (with `ForwardedHeaders` support) alongside ASP.NET Identity account lockout after 5 failed login attempts.
+* **Scoped Idempotency:** `Idempotency-Key` cache entries are isolated per `{userId}:{RequestType}:{key}`, protected by in-flight locks, and reject payload tampering with `422 Unprocessable Entity`.
+* **Least-Privilege Hangfire & Sanitized Errors:** Hangfire auto-DB creation and `/hangfire` dashboard are disabled outside `Development` by default, and HTTP 500 responses hide internal exception details in production while providing `traceId` correlation.
+
+### CQRS Data Access Convention (Enforced by Architecture Tests)
+* **Commands (`*.Commands.*`):** Must inject `IUnitOfWork` (`+ IRepository<T>`) and never `IApplicationDbContext`. Domain events are queued only after `SaveChangesAsync` commits.
+* **Queries (`*.Queries.*`):** Must inject read-only `IApplicationDbContext` (which intentionally does not expose `SaveChangesAsync`), using `AsNoTracking()` and DTO projection.
 
 ---
 
 ## 🧪 Automated Testing
 
-The template comes equipped with a comprehensive 3-tier testing pyramid:
+The template comes equipped with a comprehensive testing pyramid (Domain, Application Unit, Architecture, and End-to-End Integration suites):
 
 ```bash
-# Run all 39 tests across Domain, Application, and Integration suites
+# Run all 105 tests across Domain, Application, Architecture, and Integration suites
 dotnet test
 
 # Run tests with detailed test execution report

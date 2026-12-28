@@ -117,8 +117,8 @@ The innermost layer with zero dependencies on third-party packages or other solu
   - [`Notification`](../src/Core/CleanArchitecture.Domain/Entities/Notification.cs): In-app notification entity supporting user-targeted or system-wide broadcast alerts.
 - **Common:**
   - [`BaseEntity`](../src/Core/CleanArchitecture.Domain/Common/BaseEntity.cs): Generic `Id` identifier and domain event staging collection.
-  - [`BaseAuditableEntity`](../src/Core/CleanArchitecture.Domain/Common/BaseAuditableEntity.cs): Audit metadata fields (`CreatedAt`, `CreatedBy`, `LastModifiedAt`, `LastModifiedBy`).
-  - [`ISoftDeletable`](../src/Core/CleanArchitecture.Domain/Common/ISoftDeletable.cs): Logical deletion contract (`IsDeleted`, `DeletedAt`).
+  - [`BaseAuditableEntity`](../src/Core/CleanArchitecture.Domain/Common/BaseAuditableEntity.cs): Audit metadata fields (`CreatedAt`, `CreatedBy`, `ModifiedAt`, `ModifiedBy`).
+  - [`ISoftDeletable`](../src/Core/CleanArchitecture.Domain/Common/ISoftDeletable.cs): Logical deletion contract (`IsDeleted`, `DeletedAt`, `DeletedBy`).
 
 ### B. Core: [`CleanArchitecture.Application`](../src/Core/CleanArchitecture.Application)
 Defines application use cases and orchestrates business execution flow.
@@ -215,7 +215,7 @@ sequenceDiagram
 
 ### B. Audit Trail & Mutation Diffing Interceptor
 Every entity state modification in [`ApplicationDbContext`](../src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/ApplicationDbContext.cs) is monitored by [`AuditableEntityInterceptor`](../src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/Interceptors/AuditableEntityInterceptor.cs):
-1. **Pre-Save Phase:** Automatically populates `CreatedAt`, `CreatedBy`, `LastModifiedAt`, and `LastModifiedBy` based on the active user context (`ICurrentUserService`).
+1. **Pre-Save Phase:** Automatically populates `CreatedAt`, `CreatedBy`, `ModifiedAt`, and `ModifiedBy` based on the active user context (`ICurrentUserService`).
 2. **Mutation Auditing:** Extracts snapshots of before (`OldValues`) and after (`NewValues`) in JSON format, detects modified properties, and writes records into the `AuditLogs` table within the same database transaction.
 
 ### C. Permission-Based Access Control (PBAC) Engine
@@ -280,7 +280,7 @@ The solution cleanly decouples application domain data from security and backgro
 
 ## 7. Testing Strategy
 
-The solution includes a multi-layered testing pyramid utilizing **xUnit**, **FluentAssertions**, and **Moq**:
+The solution includes a multi-layered testing pyramid utilizing **xUnit v3**, **Shouldly**, and **Moq**:
 
 1. **Domain Unit Tests ([`CleanArchitecture.Domain.UnitTests`](../tests/CleanArchitecture.Domain.UnitTests)):** Tests domain entity invariants, business rules, and domain event dispatching.
 2. **Application Unit Tests ([`CleanArchitecture.Application.UnitTests`](../tests/CleanArchitecture.Application.UnitTests)):** Tests FluentValidation rules, Mapster profiles, and CQRS handlers with mocked dependencies.

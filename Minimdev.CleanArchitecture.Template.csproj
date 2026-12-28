@@ -17,12 +17,12 @@
     <PackageProjectUrl>https://docs.minimdev.com</PackageProjectUrl>
     <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>1.9.1</Version>
-    <PackageReleaseNotes>v1.9.1: Package dependency updates &amp; documentation polish. Updated MudBlazor (9.14.0), OpenTelemetry (1.21.0), Microsoft.Data.SqlClient (7.1.2), FluentValidation (12.2.0), Hangfire (1.8.25), Mapster (10.0.14), EF Core &amp; ASP.NET Core packages to 10.0.11, and patched System.Security.Cryptography.Xml (10.0.15). Modernized NuGet README formatting with pure Markdown, absolute repository links, and compact badges.</PackageReleaseNotes>
+    <Version>1.10.0</Version>
+    <PackageReleaseNotes>v1.10.0 Hardening &amp; Consistency: Security-hardened defaults (environment-aware Identity seeding, startup JWT secret validation, per-IP partitioned rate limiting + account lockout, user/type-scoped idempotency with SHA-256 payload fingerprint &amp; in-flight locking, sanitized non-dev 500 errors with traceId, parameterized &amp; gated Hangfire setup, non-root Docker image). Enforced strict CQRS data access split (read-only IApplicationDbContext for Queries, IUnitOfWork for Commands + post-commit domain event queueing) verified by Architecture Tests, adopted Central Package Management (Directory.Packages.props) with zero transitive vulnerabilities, purified Domain layer to 0 NuGet packages, and expanded automated test suite to 105 passing tests.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="**\*" Exclude="**\bin\**;**\obj\**;**\.git\**;**\.github\**;**\.vs\**;*.nupkg;Minimdev.CleanArchitecture.Template.csproj;publish.ps1;verify_pack.ps1;**\*.log;**\*.user" />
+    <Content Include="**\*" Exclude="**\bin\**;**\obj\**;**\.git\**;**\.github\**;**\.vs\**;**\.env;*.nupkg;Minimdev.CleanArchitecture.Template.csproj;publish.ps1;verify_pack.ps1;**\*.log;**\*.user" />
   </ItemGroup>
 
   <ItemGroup>

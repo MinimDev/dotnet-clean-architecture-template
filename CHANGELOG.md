@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2026-12-28
+
+### Security
+- **Environment-Aware Identity Seeding (`SEC-01`)**: Extracted `IdentityDatabaseSeeder` so demo users (`admin@localhost`, `member@localhost`) are seeded exclusively in `Development`. Production/Staging environments seed roles & permissions only, plus an optional initial admin via `Seed:Admin:Email` and `Seed:Admin:Password`.
+- **Startup JWT Secret Validation (`SEC-02`)**: Added `JwtSecretValidator` rejecting empty, `< 32`-byte, or placeholder secrets outside `Development`. Moved development secret out of `appsettings.json` into `appsettings.Development.json` and `.env.example`.
+- **Scoped Idempotency, Payload Fingerprinting & In-Flight Locking (`SEC-03`)**: Scoped idempotency cache keys by `{userId|anon}:{RequestType}:{key}`, restricted `HttpIdempotencyKeyAccessor` to mutating HTTP methods (`POST/PUT/PATCH/DELETE`), verified SHA-256 request payload hashes (returning `422 Unprocessable Entity` on mismatch), and added reference-counted per-key `SemaphoreSlim` locks to prevent parallel race conditions.
+- **Per-Client IP Rate Limiting & Account Lockout (`SEC-04`)**: Partitioned `auth` and `fixed` rate limiters per client IP (with `UseForwardedHeaders()` reverse proxy support) to prevent single-attacker global login DoS, and enabled ASP.NET Identity account lockout (`MaxFailedAccessAttempts = 5`).
+- **Error Response Sanitization (`SEC-05`)**: `ExceptionHandlingMiddleware` now omits `Details` (`exception.Message`) outside `Development`, includes `traceId` correlation, and handlers no longer catch generic `Exception` to leak internal SQL/infrastructure messages.
+- **Hangfire Least-Privilege & PBAC (`SEC-06`, `SEC-07`, `SEC-11`)**: Parameterized Hangfire DB creation SQL (`DB_ID(@dbName)` + `QUOTENAME`), gated `Hangfire:AutoCreateDatabase` and `Hangfire:Dashboard:Enabled` to `Development` by default, and migrated `JobsController` from `[Authorize(Roles = "Admin")]` to `[HasPermission(Permissions.Jobs.Manage)]`.
+- **Zero Vulnerable Dependencies (`SEC-08`)**: Replaced legacy `Microsoft.AspNetCore.Http 2.3.x` with `<FrameworkReference Include="Microsoft.AspNetCore.App" />`, upgraded EF Core & ASP.NET Core packages to `10.0.16`, and added CI vulnerability auditing (`--vulnerable --include-transitive`).
+- **Runtime & Container Hardening (`SEC-09`, `SEC-10`, `SEC-11`)**: Added `Registration:Enabled` toggle for public self-registration, `UseHsts()` in non-Development WebAPI, non-root `USER $APP_UID` in `Dockerfile`, and `.env`-driven `docker-compose.yml`.
+
+### Changed
+- **BREAKING — Strict CQRS Data Access Convention**:
+  - Removed `SaveChangesAsync` from `IApplicationDbContext` (`IApplicationDbContext` is now strictly read-only for `*.Queries.*` handlers).
+  - Migrated all state-mutating command handlers (`UpdateAppSetting`, `MarkNotificationAsRead`, `MarkAllNotificationsAsRead`) and write paths in `NotificationService` / `DbAppSettingsService` to `IUnitOfWork` + `IRepository<T>`.
+  - Removed `IDisposable` from `IUnitOfWork` (`REL-03`) so `UnitOfWork` never prematurely disposes the DI-owned Scoped `ApplicationDbContext`.
+- **Central Package Management (CPM)**: Consolidated all NuGet package versions and transitive security pins into `Directory.Packages.props` (`ManagePackageVersionsCentrally` + `CentralPackageTransitivePinningEnabled`) and added `.github/dependabot.yml`.
+- **Pure Zero-Package Domain Layer**: Decoupled `IDomainEvent` from `Mediator.Abstractions`, leaving `CleanArchitecture.Domain` with zero NuGet package references and eliminating `MSG0005` compiler warnings.
+- **OpenTelemetry Console Exporters**: Restricted verbose OpenTelemetry `AddConsoleExporter()` for metrics and log records to `Development`.
+
+### Fixed
+- **Post-Commit Domain Event Queueing (`REL-01`)**: `ApplicationDbContext.SaveChangesAsync` now collects domain events into an internal committed queue *only after* `base.SaveChangesAsync` succeeds, structurally preventing uncommitted/"ghost" domain events from publishing on failed saves.
+- **Dockerfile Multi-Stage Restore (`REL-02`)**: Copy `Directory.Build.props`, `Directory.Packages.props`, and `nuget.config` prior to `dotnet restore` in `Dockerfile`.
+- **Startup Failure Exit Code (`REL-04`)**: Rethrow unhandled startup exceptions in `WebAPI/Program.cs` so container orchestrators observe a non-zero exit code.
+
+### Added
+- **Expanded Automated Test Suite (105 Tests)**: Added `Domain.UnitTests` entity invariant tests, reflection-based `DataAccessConventionTests` architecture tests, startup security & middleware tests, per-IP rate limiting, lockout, and concurrent idempotency integration tests, all executed automatically in GitHub Actions CI.
+
 ## [1.9.1] - 2026-11-24
 
 ### Changed
