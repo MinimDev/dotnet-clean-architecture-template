@@ -25,37 +25,30 @@ public class GetAppSettingsQueryHandler : IRequestHandler<GetAppSettingsQuery, R
 
     public async ValueTask<Result<List<AppSettingDto>>> Handle(GetAppSettingsQuery request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var query = _context.AppSettings.AsNoTracking();
+        var query = _context.AppSettings.AsNoTracking();
 
-            if (!string.IsNullOrWhiteSpace(request.Group))
+        if (!string.IsNullOrWhiteSpace(request.Group))
+        {
+            query = query.Where(s => s.Group.ToLower() == request.Group.ToLower());
+        }
+
+        var settings = await query
+            .OrderBy(s => s.Group)
+            .ThenBy(s => s.Key)
+            .Select(s => new AppSettingDto
             {
-                query = query.Where(s => s.Group.ToLower() == request.Group.ToLower());
-            }
+                Id = s.Id,
+                Key = s.Key,
+                Value = s.Value,
+                DataType = s.DataType,
+                Description = s.Description,
+                Group = s.Group,
+                IsReadOnly = s.IsReadOnly,
+                ModifiedAt = s.ModifiedAt ?? s.CreatedAt,
+                ModifiedBy = s.ModifiedBy ?? s.CreatedBy
+            })
+            .ToListAsync(cancellationToken);
 
-            var settings = await query
-                .OrderBy(s => s.Group)
-                .ThenBy(s => s.Key)
-                .Select(s => new AppSettingDto
-                {
-                    Id = s.Id,
-                    Key = s.Key,
-                    Value = s.Value,
-                    DataType = s.DataType,
-                    Description = s.Description,
-                    Group = s.Group,
-                    IsReadOnly = s.IsReadOnly,
-                    ModifiedAt = s.ModifiedAt ?? s.CreatedAt,
-                    ModifiedBy = s.ModifiedBy ?? s.CreatedBy
-                })
-                .ToListAsync(cancellationToken);
-
-            return Result<List<AppSettingDto>>.Success(settings);
-        }
-        catch (Exception ex)
-        {
-            return Result<List<AppSettingDto>>.Failure($"Failed to retrieve app settings: {ex.Message}");
-        }
+        return Result<List<AppSettingDto>>.Success(settings);
     }
 }

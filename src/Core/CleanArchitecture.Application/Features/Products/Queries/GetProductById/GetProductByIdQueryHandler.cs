@@ -20,24 +20,17 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, R
 
     public async ValueTask<Result<ProductDetailDto>> Handle(GetProductByIdQuery request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var product = await _context.Products
-                .AsNoTracking()
-                .Where(p => p.Id == request.Id)
-                .ProjectToType<ProductDetailDto>()
-                .FirstOrDefaultAsync(cancellationToken);
+        var product = await _context.Products
+            .AsNoTracking()
+            .Where(p => p.Id == request.Id)
+            .ProjectToType<ProductDetailDto>()
+            .FirstOrDefaultAsync(cancellationToken);
 
-            if (product == null)
-            {
-                return Result<ProductDetailDto>.Failure($"Product with ID {request.Id} not found");
-            }
-
-            return Result<ProductDetailDto>.Success(product);
-        }
-        catch (Exception ex)
+        if (product == null)
         {
-            return Result<ProductDetailDto>.Failure($"An error occurred while retrieving the product: {ex.Message}");
+            return Result<ProductDetailDto>.Failure($"Product with ID {request.Id} not found");
         }
+
+        return Result<ProductDetailDto>.Success(product);
     }
 }

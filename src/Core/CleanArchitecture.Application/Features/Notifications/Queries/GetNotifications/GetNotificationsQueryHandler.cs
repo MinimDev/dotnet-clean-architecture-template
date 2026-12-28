@@ -26,47 +26,40 @@ public class GetNotificationsQueryHandler : IRequestHandler<GetNotificationsQuer
         GetNotificationsQuery request,
         CancellationToken cancellationToken)
     {
-        try
+        var userId = _currentUserService.UserId;
+
+        // Kueri notifikasi: ditujukan untuk user ini ATAU broadcast ke semua user (UserId == null)
+        var query = _context.Notifications
+            .AsNoTracking()
+            .Where(n => n.UserId == userId || n.UserId == null);
+
+        if (request.UnreadOnly.HasValue && request.UnreadOnly.Value)
         {
-            var userId = _currentUserService.UserId;
-
-            // Kueri notifikasi: ditujukan untuk user ini ATAU broadcast ke semua user (UserId == null)
-            var query = _context.Notifications
-                .AsNoTracking()
-                .Where(n => n.UserId == userId || n.UserId == null);
-
-            if (request.UnreadOnly.HasValue && request.UnreadOnly.Value)
-            {
-                query = query.Where(n => !n.IsRead);
-            }
-
-            // Urutkan dari yang paling baru
-            query = query.OrderByDescending(n => n.CreatedAt);
-
-            var dtos = query.Select(n => new NotificationDto
-            {
-                Id = n.Id,
-                UserId = n.UserId,
-                Title = n.Title,
-                Message = n.Message,
-                Type = n.Type,
-                IsRead = n.IsRead,
-                ActionUrl = n.ActionUrl,
-                CreatedAt = n.CreatedAt,
-                ReadAt = n.ReadAt
-            });
-
-            var paginated = await PaginatedList<NotificationDto>.CreateAsync(
-                dtos,
-                request.PageNumber,
-                request.PageSize
-            );
-
-            return Result<PaginatedList<NotificationDto>>.Success(paginated);
+            query = query.Where(n => !n.IsRead);
         }
-        catch (Exception ex)
+
+        // Urutkan dari yang paling baru
+        query = query.OrderByDescending(n => n.CreatedAt);
+
+        var dtos = query.Select(n => new NotificationDto
         {
-            return Result<PaginatedList<NotificationDto>>.Failure($"Failed to retrieve notifications: {ex.Message}");
-        }
+            Id = n.Id,
+            UserId = n.UserId,
+            Title = n.Title,
+            Message = n.Message,
+            Type = n.Type,
+            IsRead = n.IsRead,
+            ActionUrl = n.ActionUrl,
+            CreatedAt = n.CreatedAt,
+            ReadAt = n.ReadAt
+        });
+
+        var paginated = await PaginatedList<NotificationDto>.CreateAsync(
+            dtos,
+            request.PageNumber,
+            request.PageSize
+        );
+
+        return Result<PaginatedList<NotificationDto>>.Success(paginated);
     }
 }

@@ -20,40 +20,33 @@ public class GetProductsListQueryHandler : IRequestHandler<GetProductsListQuery,
 
     public async ValueTask<Result<PaginatedList<ProductDto>>> Handle(GetProductsListQuery request, CancellationToken cancellationToken)
     {
-        try
+        var query = _context.Products.AsNoTracking();
+
+        // Filter by status
+        if (request.Status.HasValue)
         {
-            var query = _context.Products.AsQueryable();
+            query = query.Where(p => p.Status == request.Status.Value);
+        }
 
-            // Filter by status
-            if (request.Status.HasValue)
-            {
-                query = query.Where(p => p.Status == request.Status.Value);
-            }
-
-            // Search by name or description
-            if (!string.IsNullOrWhiteSpace(request.SearchTerm))
-            {
-                var searchTerm = request.SearchTerm.ToLower();
-                query = query.Where(p => 
-                    p.Name.ToLower().Contains(searchTerm) ||
-                    (p.Description != null && p.Description.ToLower().Contains(searchTerm))
-                );
-            }
-
-            // Project to DTO
-            var productDtos = query.ProjectToType<ProductDto>();
-
-            var paginatedList = await PaginatedList<ProductDto>.CreateAsync(
-                productDtos,
-                request.PageNumber,
-                request.PageSize
+        // Search by name or description
+        if (!string.IsNullOrWhiteSpace(request.SearchTerm))
+        {
+            var searchTerm = request.SearchTerm.ToLower();
+            query = query.Where(p =>
+                p.Name.ToLower().Contains(searchTerm) ||
+                (p.Description != null && p.Description.ToLower().Contains(searchTerm))
             );
+        }
 
-            return Result<PaginatedList<ProductDto>>.Success(paginatedList);
-        }
-        catch (Exception ex)
-        {
-            return Result<PaginatedList<ProductDto>>.Failure($"An error occurred while retrieving products: {ex.Message}");
-        }
+        // Project to DTO
+        var productDtos = query.ProjectToType<ProductDto>();
+
+        var paginatedList = await PaginatedList<ProductDto>.CreateAsync(
+            productDtos,
+            request.PageNumber,
+            request.PageSize
+        );
+
+        return Result<PaginatedList<ProductDto>>.Success(paginatedList);
     }
 }

@@ -20,7 +20,7 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommandB
         try
         {
             var product = await _unitOfWork.Repository<Product>().GetByIdAsync(request.Id, cancellationToken);
-            
+
             if (product == null)
             {
                 return Result.Failure($"Product with ID {request.Id} not found.");
@@ -39,10 +39,6 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommandB
         catch (DomainException ex)
         {
             return Result.Failure(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            return Result.Failure($"An error occurred while updating the product: {ex.Message}");
         }
     }
 }

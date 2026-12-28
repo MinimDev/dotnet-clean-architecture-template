@@ -28,32 +28,25 @@ public class MarkNotificationAsReadCommandHandler : IRequestHandler<MarkNotifica
 
     public async ValueTask<Result> Handle(MarkNotificationAsReadCommand request, CancellationToken cancellationToken)
     {
-        try
+        var userId = _currentUserService.UserId;
+
+        var notification = await _context.Notifications
+            .FirstOrDefaultAsync(n => n.Id == request.Id, cancellationToken);
+
+        if (notification == null)
         {
-            var userId = _currentUserService.UserId;
-
-            var notification = await _context.Notifications
-                .FirstOrDefaultAsync(n => n.Id == request.Id, cancellationToken);
-
-            if (notification == null)
-            {
-                return Result.Failure($"Notification with ID '{request.Id}' was not found.");
-            }
-
-            // Validasi otorisasi kepemilikan notifikasi
-            if (notification.UserId != null && notification.UserId != userId)
-            {
-                return Result.Failure("You are not authorized to modify this notification.");
-            }
-
-            notification.MarkAsRead();
-            await _context.SaveChangesAsync(cancellationToken);
-
-            return Result.Success();
+            return Result.Failure($"Notification with ID '{request.Id}' was not found.");
         }
-        catch (Exception ex)
+
+        // Validasi otorisasi kepemilikan notifikasi
+        if (notification.UserId != null && notification.UserId != userId)
         {
-            return Result.Failure($"Failed to mark notification as read: {ex.Message}");
+            return Result.Failure("You are not authorized to modify this notification.");
         }
+
+        notification.MarkAsRead();
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return Result.Success();
     }
 }

@@ -67,9 +67,5 @@ public class UpdateAppSettingCommandHandler : IRequestHandler<UpdateAppSettingCo
         {
             return Result.Failure(ex.Message);
         }
-        catch (Exception ex)
-        {
-            return Result.Failure($"Failed to update setting '{request.Key}': {ex.Message}");
-        }
     }
 }

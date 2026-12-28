@@ -28,30 +28,23 @@ public class MarkAllNotificationsAsReadCommandHandler : IRequestHandler<MarkAllN
 
     public async ValueTask<Result> Handle(MarkAllNotificationsAsReadCommand request, CancellationToken cancellationToken)
     {
-        try
+        var userId = _currentUserService.UserId;
+
+        var unreadNotifications = await _context.Notifications
+            .Where(n => (n.UserId == userId || n.UserId == null) && !n.IsRead)
+            .ToListAsync(cancellationToken);
+
+        var now = DateTime.UtcNow;
+        foreach (var notification in unreadNotifications)
         {
-            var userId = _currentUserService.UserId;
-
-            var unreadNotifications = await _context.Notifications
-                .Where(n => (n.UserId == userId || n.UserId == null) && !n.IsRead)
-                .ToListAsync(cancellationToken);
-
-            var now = DateTime.UtcNow;
-            foreach (var notification in unreadNotifications)
-            {
-                notification.MarkAsRead(now);
-            }
-
-            if (unreadNotifications.Count > 0)
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-
-            return Result.Success();
+            notification.MarkAsRead(now);
         }
-        catch (Exception ex)
+
+        if (unreadNotifications.Count > 0)
         {
-            return Result.Failure($"Failed to mark all notifications as read: {ex.Message}");
+            await _context.SaveChangesAsync(cancellationToken);
         }
+
+        return Result.Success();
     }
 }

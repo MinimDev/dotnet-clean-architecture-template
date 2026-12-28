@@ -8,6 +8,9 @@ namespace CleanArchitecture.Application.Features.Products.Commands.CreateProduct
 
 /// <summary>
 /// Handler untuk CreateProductCommand.
+/// Hanya menangkap <see cref="DomainException"/> (kegagalan aturan bisnis).
+/// Kegagalan infrastruktur/DB dibiarkan naik ke middleware agar ter-log dan mencegah
+/// <c>DomainEventPublishingBehaviour</c> mem-publish event untuk transaksi yang gagal.
 /// </summary>
 public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand, Result<Guid>>
 {
@@ -37,10 +40,6 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
         catch (DomainException ex)
         {
             return Result<Guid>.Failure(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            return Result<Guid>.Failure($"An error occurred while creating the product: {ex.Message}");
         }
     }
 }

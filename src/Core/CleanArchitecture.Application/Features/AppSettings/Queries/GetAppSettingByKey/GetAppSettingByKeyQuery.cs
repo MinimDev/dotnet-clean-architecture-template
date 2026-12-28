@@ -25,35 +25,28 @@ public class GetAppSettingByKeyQueryHandler : IRequestHandler<GetAppSettingByKey
 
     public async ValueTask<Result<AppSettingDto>> Handle(GetAppSettingByKeyQuery request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var setting = await _context.AppSettings
-                .AsNoTracking()
-                .Where(s => s.Key == request.Key)
-                .Select(s => new AppSettingDto
-                {
-                    Id = s.Id,
-                    Key = s.Key,
-                    Value = s.Value,
-                    DataType = s.DataType,
-                    Description = s.Description,
-                    Group = s.Group,
-                    IsReadOnly = s.IsReadOnly,
-                    ModifiedAt = s.ModifiedAt ?? s.CreatedAt,
-                    ModifiedBy = s.ModifiedBy ?? s.CreatedBy
-                })
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (setting == null)
+        var setting = await _context.AppSettings
+            .AsNoTracking()
+            .Where(s => s.Key == request.Key)
+            .Select(s => new AppSettingDto
             {
-                return Result<AppSettingDto>.Failure($"Setting with key '{request.Key}' was not found.");
-            }
+                Id = s.Id,
+                Key = s.Key,
+                Value = s.Value,
+                DataType = s.DataType,
+                Description = s.Description,
+                Group = s.Group,
+                IsReadOnly = s.IsReadOnly,
+                ModifiedAt = s.ModifiedAt ?? s.CreatedAt,
+                ModifiedBy = s.ModifiedBy ?? s.CreatedBy
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
-            return Result<AppSettingDto>.Success(setting);
-        }
-        catch (Exception ex)
+        if (setting == null)
         {
-            return Result<AppSettingDto>.Failure($"Failed to retrieve setting: {ex.Message}");
+            return Result<AppSettingDto>.Failure($"Setting with key '{request.Key}' was not found.");
         }
+
+        return Result<AppSettingDto>.Success(setting);
     }
 }

@@ -1,21 +1,35 @@
-using FluentValidation;
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using FluentValidation;
 
 namespace CleanArchitecture.WebAPI.Middleware;
 
 /// <summary>
-/// Global exception handling middleware
+/// Global exception handling middleware.
+/// Menyertakan <c>traceId</c> pada seluruh error response dan menyembunyikan detail exception internal
+/// di luar environment Development agar tidak membocorkan informasi infrastruktur/SQL ke klien.
 /// </summary>
 public class ExceptionHandlingMiddleware
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
     private readonly RequestDelegate _next;
     private readonly ILogger<ExceptionHandlingMiddleware> _logger;
+    private readonly IHostEnvironment _environment;
 
-    public ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
+    public ExceptionHandlingMiddleware(
+        RequestDelegate next,
+        ILogger<ExceptionHandlingMiddleware> logger,
+        IHostEnvironment environment)
     {
         _next = next;
         _logger = logger;
+        _environment = environment;
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -32,12 +46,15 @@ public class ExceptionHandlingMiddleware
 
     private async Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
-        _logger.LogError(exception, "An unhandled exception occurred");
+        _logger.LogError(exception, "An unhandled exception occurred (TraceId: {TraceId})", context.TraceIdentifier);
 
         var response = context.Response;
         response.ContentType = "application/json";
 
-        var errorResponse = new ErrorResponse();
+        var errorResponse = new ErrorResponse
+        {
+            TraceId = context.TraceIdentifier
+        };
 
         switch (exception)
         {
@@ -62,15 +79,14 @@ public class ExceptionHandlingMiddleware
             default:
                 response.StatusCode = (int)HttpStatusCode.InternalServerError;
                 errorResponse.Message = "An internal server error occurred";
-                errorResponse.Details = exception.Message;
+                if (_environment.IsDevelopment())
+                {
+                    errorResponse.Details = exception.Message;
+                }
                 break;
         }
 
-        var result = JsonSerializer.Serialize(errorResponse, new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-        });
-
+        var result = JsonSerializer.Serialize(errorResponse, JsonOptions);
         await response.WriteAsync(result);
     }
 }
@@ -82,5 +98,6 @@ public class ErrorResponse
 {
     public string Message { get; set; } = string.Empty;
     public string? Details { get; set; }
+    public string? TraceId { get; set; }
     public List<string> Errors { get; set; } = new();
 }

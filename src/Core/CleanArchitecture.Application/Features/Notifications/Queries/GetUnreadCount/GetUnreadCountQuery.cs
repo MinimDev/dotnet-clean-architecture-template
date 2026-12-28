@@ -28,20 +28,13 @@ public class GetUnreadCountQueryHandler : IRequestHandler<GetUnreadCountQuery, R
 
     public async ValueTask<Result<int>> Handle(GetUnreadCountQuery request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var userId = _currentUserService.UserId;
+        var userId = _currentUserService.UserId;
 
-            var unreadCount = await _context.Notifications
-                .AsNoTracking()
-                .Where(n => (n.UserId == userId || n.UserId == null) && !n.IsRead)
-                .CountAsync(cancellationToken);
+        var unreadCount = await _context.Notifications
+            .AsNoTracking()
+            .Where(n => (n.UserId == userId || n.UserId == null) && !n.IsRead)
+            .CountAsync(cancellationToken);
 
-            return Result<int>.Success(unreadCount);
-        }
-        catch (Exception ex)
-        {
-            return Result<int>.Failure($"Failed to get unread count: {ex.Message}");
-        }
+        return Result<int>.Success(unreadCount);
     }
 }
