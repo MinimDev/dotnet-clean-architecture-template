@@ -19,6 +19,7 @@ using OpenTelemetry.Exporter;
 using System.Threading.RateLimiting;
 using Hangfire;
 using Hangfire.SqlServer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using CleanArchitecture.WebAPI.Infrastructure;
@@ -109,33 +110,54 @@ builder.Services.AddApiVersioning(options =>
     options.SubstituteApiVersionInUrl = true;
 });
 
-// ─── Rate Limiting ────────────────────────────────────────────────────────────
+// ─── Forwarded Headers (Reverse Proxy Client IP Support) ─────────────────────
+// Secara default ASP.NET Core hanya memercayai loopback proxy (aman dari header spoofing).
+// Di production di belakang reverse proxy eksternal, tambahkan IP proxy ke ForwardedHeaders:KnownProxies.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    var knownProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>();
+    if (knownProxies is { Length: > 0 })
+    {
+        foreach (var proxyIp in knownProxies)
+        {
+            if (System.Net.IPAddress.TryParse(proxyIp, out var parsedIp))
+            {
+                options.KnownProxies.Add(parsedIp);
+            }
+        }
+    }
+});
+
+// ─── Rate Limiting (Per-Client IP Partitioned) ───────────────────────────────
 var rateLimitConfig = builder.Configuration.GetSection("RateLimiting");
 builder.Services.AddRateLimiter(options =>
 {
-    var isTesting = builder.Environment.IsEnvironment("Testing");
+    static string GetClientIpPartition(HttpContext ctx) =>
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-    // Global fixed window policy
-    options.AddFixedWindowLimiter("fixed", limiterOptions =>
-    {
-        limiterOptions.Window = TimeSpan.FromSeconds(
-            rateLimitConfig.GetValue("WindowSeconds", 60));
-        limiterOptions.PermitLimit = isTesting ? 10000 :
-            rateLimitConfig.GetValue("PermitLimit", 100);
-        limiterOptions.QueueLimit =
-            rateLimitConfig.GetValue("QueueLimit", 0);
-        limiterOptions.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-    });
+    // Per-IP fixed window policy for standard API endpoints
+    options.AddPolicy("fixed", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: GetClientIpPartition(httpContext),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromSeconds(rateLimitConfig.GetValue("WindowSeconds", 60)),
+                PermitLimit = rateLimitConfig.GetValue("PermitLimit", 100),
+                QueueLimit = rateLimitConfig.GetValue("QueueLimit", 0),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+            }));
 
-    // Strict policy for auth endpoints (prevent brute-force)
-    options.AddFixedWindowLimiter("auth", limiterOptions =>
-    {
-        limiterOptions.Window = TimeSpan.FromSeconds(
-            rateLimitConfig.GetValue("Auth:WindowSeconds", 60));
-        limiterOptions.PermitLimit = isTesting ? 10000 :
-            rateLimitConfig.GetValue("Auth:PermitLimit", 10);
-        limiterOptions.QueueLimit = 0;
-    });
+    // Strict per-IP policy for auth endpoints (prevent brute-force without global DoS)
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: GetClientIpPartition(httpContext),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromSeconds(rateLimitConfig.GetValue("Auth:WindowSeconds", 60)),
+                PermitLimit = rateLimitConfig.GetValue("Auth:PermitLimit", 10),
+                QueueLimit = 0
+            }));
 
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.OnRejected = async (context, token) =>
@@ -196,6 +218,7 @@ builder.Services.AddHealthChecks()
 var app = builder.Build();
 
 // ─── Middleware Pipeline ──────────────────────────────────────────────────────
+app.UseForwardedHeaders();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())

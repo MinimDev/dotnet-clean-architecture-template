@@ -27,6 +27,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Jwt:Secret", "IntegrationTests_JwtSecretKey_AtLeast32BytesLong_2026!");
+        builder.UseSetting("RateLimiting:PermitLimit", "10000");
+        builder.UseSetting("RateLimiting:Auth:PermitLimit", "10000");
 
         builder.ConfigureServices(services =>
         {

@@ -71,6 +71,12 @@ public static class DependencyInjection
 
             // User settings
             options.User.RequireUniqueEmail = true;
+
+            // Lockout settings (brute-force protection per account)
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts = configuration.GetValue("Identity:Lockout:MaxFailedAccessAttempts", 5);
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(
+                configuration.GetValue("Identity:Lockout:DurationMinutes", 15));
         })
         .AddRoles<IdentityRole>()
         .AddEntityFrameworkStores<IdentityDbContext>()
