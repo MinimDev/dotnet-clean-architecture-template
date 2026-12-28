@@ -101,6 +101,27 @@ public class RateLimitingLockoutAndIdempotencyTests : IClassFixture<CustomWebApp
         lockedResp.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
+    // ─── P2-3: Self-Registration Flag (SEC-09) ───────────────────────────────────
+
+    [Fact]
+    public async Task Register_WhenSelfRegistrationDisabled_ReturnsForbidden()
+    {
+        await using var disabledRegApp = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Registration:Enabled", "false");
+        });
+
+        using var client = disabledRegApp.CreateClient();
+        var resp = await client.PostAsJsonAsync("api/v1/Auth/register", new
+        {
+            Email = "blocked@test.com",
+            Password = "ValidUser123!",
+            FullName = "Blocked User"
+        });
+
+        resp.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
     // ─── P1-7: Scoped Idempotency, Payload Fingerprint (422), Concurrent Lock ───
 
     [Fact]

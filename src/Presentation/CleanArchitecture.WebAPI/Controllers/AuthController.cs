@@ -21,27 +21,35 @@ public class AuthController : ControllerBase
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly TokenService _tokenService;
     private readonly CleanArchitecture.Application.Common.Interfaces.IPermissionService _permissionService;
+    private readonly IConfiguration _configuration;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         TokenService tokenService,
-        CleanArchitecture.Application.Common.Interfaces.IPermissionService permissionService)
+        CleanArchitecture.Application.Common.Interfaces.IPermissionService permissionService,
+        IConfiguration configuration)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _tokenService = tokenService;
         _permissionService = permissionService;
+        _configuration = configuration;
     }
 
     /// <summary>
-    /// Register a new user
+    /// Register a new user (can be disabled via <c>Registration:Enabled = false</c>)
     /// </summary>
     [HttpPost("register")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
+        if (!_configuration.GetValue("Registration:Enabled", defaultValue: true))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Self-registration is disabled." });
+        }
         var user = new ApplicationUser
         {
             UserName = request.Email,

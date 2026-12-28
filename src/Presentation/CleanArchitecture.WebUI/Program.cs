@@ -16,6 +16,7 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 #region OpenTelemetry
 
 builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
 
 string? otlpEndpoint = builder.Configuration["OpenTelemetry:OtlpEndpoint"];
 Uri? otlpUri = null;
@@ -41,7 +42,10 @@ builder.Services.AddOpenTelemetry()
     })
     .WithMetrics(metric =>
     {
-        metric.AddConsoleExporter();
+        if (builder.Environment.IsDevelopment())
+        {
+            metric.AddConsoleExporter();
+        }
         if (otlpUri is not null)
         {
             metric.AddOtlpExporter(options =>
@@ -53,7 +57,10 @@ builder.Services.AddOpenTelemetry()
     })
     .WithLogging(logging =>
     {
-        logging.AddConsoleExporter();
+        if (builder.Environment.IsDevelopment())
+        {
+            logging.AddConsoleExporter();
+        }
         if (otlpUri is not null)
         {
             logging.AddOtlpExporter(options =>

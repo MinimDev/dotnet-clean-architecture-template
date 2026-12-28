@@ -32,6 +32,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Configure OpenTelemetry Logging, Tracing, Metrics
 #region OpenTelemetry
 builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
 
 var otlpEndpoint = builder.Configuration["OpenTelemetry:OtlpEndpoint"];
 Uri? otlpUri = null;
@@ -53,7 +54,8 @@ builder.Services.AddOpenTelemetry()
     })
     .WithMetrics(metric =>
     {
-        metric.AddConsoleExporter();
+        if (builder.Environment.IsDevelopment())
+            metric.AddConsoleExporter();
         if (otlpUri is not null)
             metric.AddOtlpExporter(options =>
             {
@@ -63,7 +65,8 @@ builder.Services.AddOpenTelemetry()
     })
     .WithLogging(logging =>
     {
-        logging.AddConsoleExporter();
+        if (builder.Environment.IsDevelopment())
+            logging.AddConsoleExporter();
         if (otlpUri is not null)
             logging.AddOtlpExporter(options =>
             {
@@ -269,6 +272,11 @@ app.Use(async (context, next) =>
     await next();
 });
 
+if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
+{
+    app.UseHsts();
+}
+
 app.UseStaticFiles();
 app.UseHttpsRedirection();
 app.UseCors();
@@ -316,7 +324,8 @@ try
 }
 catch (Exception ex)
 {
-    Console.WriteLine($"Application terminated unexpectedly: {ex}");
+    Console.Error.WriteLine($"Application terminated unexpectedly: {ex}");
+    throw;
 }
 
 public partial class Program { }
