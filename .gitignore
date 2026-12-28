@@ -51,3 +51,8 @@ packages/
 # Logs
 logs/
 *.log
+
+# Environment secrets
+.env
+.env.*
+!.env.example

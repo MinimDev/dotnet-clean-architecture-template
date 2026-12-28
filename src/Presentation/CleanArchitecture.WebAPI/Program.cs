@@ -83,7 +83,7 @@ builder.Services.AddMediator();
 
 // Add Infrastructure Layers
 builder.Services.AddPersistence(builder.Configuration);
-builder.Services.AddIdentityInfrastructure(builder.Configuration);
+builder.Services.AddIdentityInfrastructure(builder.Configuration, builder.Environment);
 builder.Services.AddSharedServices();
 
 // ─── Messaging (MassTransit) ─────────────────────────────────────────────────
@@ -317,57 +317,9 @@ try
 {
     if (!app.Environment.IsEnvironment("Testing"))
     {
-        using (var scope = app.Services.CreateScope())
-        {
-            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-
-            // Seed Roles
-            var roles = new[] { "Admin", "Member" };
-            foreach (var role in roles)
-            {
-                if (!await roleManager.RoleExistsAsync(role))
-                {
-                    await roleManager.CreateAsync(new IdentityRole(role));
-                }
-            }
-
-            // Seed default admin
-            if (await userManager.FindByEmailAsync("admin@localhost") == null)
-            {
-                var admin = new ApplicationUser { UserName = "admin@localhost", Email = "admin@localhost", FullName = "System Administrator" };
-                var result = await userManager.CreateAsync(admin, "Admin123!");
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(admin, "Admin");
-                }
-            }
-
-            // Seed default member
-            if (await userManager.FindByEmailAsync("member@localhost") == null)
-            {
-                var member = new ApplicationUser { UserName = "member@localhost", Email = "member@localhost", FullName = "Regular Member" };
-                var result = await userManager.CreateAsync(member, "Member123!");
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(member, "Member");
-                }
-            }
-
-            // Seed Role Permissions
-            var permissionService = scope.ServiceProvider.GetRequiredService<CleanArchitecture.Application.Common.Interfaces.IPermissionService>();
-            var adminPerms = await permissionService.GetPermissionsForRoleAsync("Admin");
-            if (adminPerms.Count == 0)
-            {
-                await permissionService.UpdateRolePermissionsAsync("Admin", CleanArchitecture.Application.Common.Security.Permissions.GetAll());
-            }
-
-            var memberPerms = await permissionService.GetPermissionsForRoleAsync("Member");
-            if (memberPerms.Count == 0)
-            {
-                await permissionService.UpdateRolePermissionsAsync("Member", new[] { CleanArchitecture.Application.Common.Security.Permissions.Products.View });
-            }
-        }
+        using var scope = app.Services.CreateScope();
+        var seeder = scope.ServiceProvider.GetRequiredService<CleanArchitecture.Infrastructure.Identity.Services.IdentityDatabaseSeeder>();
+        await seeder.SeedAsync();
     }
 
     var logger = app.Services.GetRequiredService<ILogger<Program>>();

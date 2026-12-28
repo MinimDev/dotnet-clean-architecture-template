@@ -1,19 +1,18 @@
-version: '3.8'
-
+# ⚠️ DEVELOPMENT ONLY — Copy `.env.example` to `.env` and set strong secrets before running.
 services:
   # SQL Server Database
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       - ACCEPT_EULA=Y
-      - SA_PASSWORD=YourStrong@Password123
+      - SA_PASSWORD=${MSSQL_SA_PASSWORD:-YourStrong@Password123}
       - MSSQL_PID=Developer
     ports:
       - "1433:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
     healthcheck:
-      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "YourStrong@Password123" -Q "SELECT 1" -C
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$${SA_PASSWORD}" -Q "SELECT 1" -C
       interval: 10s
       timeout: 5s
       retries: 5
@@ -27,16 +26,18 @@ services:
       - "8080:8080"
       - "8081:8081"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
       - ASPNETCORE_URLS=http://+:8080;https://+:8081
-      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=CleanArchitectureDb;User Id=sa;Password=YourStrong@Password123;TrustServerCertificate=True;MultipleActiveResultSets=true
-      - ConnectionStrings__IdentityConnection=Server=sqlserver;Database=CleanArchitectureIdentityDb;User Id=sa;Password=YourStrong@Password123;TrustServerCertificate=True;MultipleActiveResultSets=true
-      - ConnectionStrings__HangfireConnection=Server=sqlserver;Database=CleanArchitectureHangfireDb;User Id=sa;Password=YourStrong@Password123;TrustServerCertificate=True;MultipleActiveResultSets=true
-      - Jwt__Secret=YourSuperSecretKeyForJWTTokenGenerationChangeThisInProduction!@#$$%
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=CleanArchitectureDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong@Password123};TrustServerCertificate=True;MultipleActiveResultSets=true
+      - ConnectionStrings__IdentityConnection=Server=sqlserver;Database=CleanArchitectureIdentityDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong@Password123};TrustServerCertificate=True;MultipleActiveResultSets=true
+      - ConnectionStrings__HangfireConnection=Server=sqlserver;Database=CleanArchitectureHangfireDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong@Password123};TrustServerCertificate=True;MultipleActiveResultSets=true
+      - Jwt__Secret=${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
       - Jwt__Issuer=CleanArchitecture.WebAPI
       - Jwt__Audience=CleanArchitecture.Client
       - Jwt__AccessTokenExpiryMinutes=15
       - Jwt__RefreshTokenExpiryDays=7
+      - Seed__Admin__Email=${SEED_ADMIN_EMAIL:-}
+      - Seed__Admin__Password=${SEED_ADMIN_PASSWORD:-}
     depends_on:
       sqlserver:
         condition: service_healthy

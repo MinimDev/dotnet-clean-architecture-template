@@ -1,11 +1,13 @@
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Infrastructure.Identity.Models;
+using CleanArchitecture.Infrastructure.Identity.Security;
 using CleanArchitecture.Infrastructure.Identity.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
@@ -16,16 +18,26 @@ namespace CleanArchitecture.Infrastructure.Identity;
 /// </summary>
 public static class DependencyInjection
 {
-    public static IServiceCollection AddIdentityInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddIdentityInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment? environment = null)
     {
         // Register IdentityDbContext
         services.AddDbContext<IdentityDbContext>(options =>
             options.UseSqlServer(configuration.GetConnectionString("IdentityConnection")));
 
-        // Register JWT authentication FIRST — before Identity alters the default auth scheme.
+        // Validate JWT secret before configuring authentication
         var jwtSettings = configuration.GetSection("Jwt");
         var secret = jwtSettings["Secret"];
+        var environmentName = environment?.EnvironmentName
+            ?? configuration["ASPNETCORE_ENVIRONMENT"]
+            ?? configuration["DOTNET_ENVIRONMENT"]
+            ?? Environments.Production;
 
+        JwtSecretValidator.Validate(secret, environmentName);
+
+        // Register JWT authentication FIRST — before Identity alters the default auth scheme.
         services.AddAuthentication(options =>
         {
             options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -48,8 +60,6 @@ public static class DependencyInjection
 
         // Register Identity AFTER JWT — using AddIdentityCore + AddRoles to avoid overriding
         // the default authentication scheme that we already set to JWT above.
-        // Note: AddIdentity() internally calls AddAuthentication() and sets defaults to cookie
-        // scheme, which would silently break JWT authentication.
         services.AddIdentityCore<ApplicationUser>(options =>
         {
             // Password settings
@@ -74,10 +84,11 @@ public static class DependencyInjection
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<TokenService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IdentityDatabaseSeeder>();
 
         // Register Dynamic Permission Authorization Provider & Handler
-        services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider, Security.PermissionPolicyProvider>();
-        services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, Security.PermissionAuthorizationHandler>();
+        services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+        services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, PermissionAuthorizationHandler>();
 
         return services;
     }

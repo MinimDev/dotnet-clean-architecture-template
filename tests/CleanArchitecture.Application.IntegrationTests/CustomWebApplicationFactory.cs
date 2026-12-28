@@ -26,6 +26,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("Jwt:Secret", "IntegrationTests_JwtSecretKey_AtLeast32BytesLong_2026!");
 
         builder.ConfigureServices(services =>
         {
