@@ -19,6 +19,7 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
 string? otlpEndpoint = builder.Configuration["OpenTelemetry:OtlpEndpoint"];
+bool enableOtelConsole = builder.Configuration.GetValue("OpenTelemetry:EnableConsoleExporter", false);
 Uri? otlpUri = null;
 if (!string.IsNullOrEmpty(otlpEndpoint))
 {
@@ -42,7 +43,7 @@ builder.Services.AddOpenTelemetry()
     })
     .WithMetrics(metric =>
     {
-        if (builder.Environment.IsDevelopment())
+        if (enableOtelConsole)
         {
             metric.AddConsoleExporter();
         }
@@ -57,7 +58,7 @@ builder.Services.AddOpenTelemetry()
     })
     .WithLogging(logging =>
     {
-        if (builder.Environment.IsDevelopment())
+        if (enableOtelConsole)
         {
             logging.AddConsoleExporter();
         }
@@ -147,5 +148,37 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    var server = app.Services.GetService<Microsoft.AspNetCore.Hosting.Server.IServer>();
+    var rawAddresses = server?.Features
+        .Get<Microsoft.AspNetCore.Hosting.Server.Features.IServerAddressesFeature>()?.Addresses;
+    var addresses = (rawAddresses is { Count: > 0 } ? rawAddresses : app.Urls)
+        .Select(static u => u
+            .Replace("://+", "://localhost", StringComparison.Ordinal)
+            .Replace("://*", "://localhost", StringComparison.Ordinal)
+            .Replace("://0.0.0.0", "://localhost", StringComparison.Ordinal)
+            .Replace("://[::]", "://localhost", StringComparison.Ordinal)
+            .TrimEnd('/'))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    if (addresses.Count == 0)
+        return;
+
+    var apiBaseUrl = app.Configuration["ApiBaseUrl"] ?? "http://localhost:5136";
+
+    Console.WriteLine();
+    Console.WriteLine("  ──────────────────────────────────────────────────────────────");
+    Console.WriteLine($"  CleanArchitecture.WebUI ({app.Environment.EnvironmentName}) is ready!");
+    foreach (var addr in addresses)
+    {
+        Console.WriteLine($"  WebUI URL         : {addr}");
+    }
+    Console.WriteLine($"  Target WebAPI     : {apiBaseUrl}");
+    Console.WriteLine("  ──────────────────────────────────────────────────────────────");
+    Console.WriteLine();
+});
 
 app.Run();

@@ -35,6 +35,7 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
 var otlpEndpoint = builder.Configuration["OpenTelemetry:OtlpEndpoint"];
+var enableOtelConsole = builder.Configuration.GetValue("OpenTelemetry:EnableConsoleExporter", false);
 Uri? otlpUri = null;
 if (!string.IsNullOrEmpty(otlpEndpoint))
     otlpUri = new Uri(otlpEndpoint);
@@ -54,7 +55,7 @@ builder.Services.AddOpenTelemetry()
     })
     .WithMetrics(metric =>
     {
-        if (builder.Environment.IsDevelopment())
+        if (enableOtelConsole)
             metric.AddConsoleExporter();
         if (otlpUri is not null)
             metric.AddOtlpExporter(options =>
@@ -65,7 +66,7 @@ builder.Services.AddOpenTelemetry()
     })
     .WithLogging(logging =>
     {
-        if (builder.Environment.IsDevelopment())
+        if (enableOtelConsole)
             logging.AddConsoleExporter();
         if (otlpUri is not null)
             logging.AddOtlpExporter(options =>
@@ -316,6 +317,47 @@ try
         using var scope = app.Services.CreateScope();
         var seeder = scope.ServiceProvider.GetRequiredService<CleanArchitecture.Infrastructure.Identity.Services.IdentityDatabaseSeeder>();
         await seeder.SeedAsync();
+
+        app.Lifetime.ApplicationStarted.Register(() =>
+        {
+            var server = app.Services.GetService<Microsoft.AspNetCore.Hosting.Server.IServer>();
+            var rawAddresses = server?.Features
+                .Get<Microsoft.AspNetCore.Hosting.Server.Features.IServerAddressesFeature>()?.Addresses;
+            var addresses = (rawAddresses is { Count: > 0 } ? rawAddresses : app.Urls)
+                .Select(static u => u
+                    .Replace("://+", "://localhost", StringComparison.Ordinal)
+                    .Replace("://*", "://localhost", StringComparison.Ordinal)
+                    .Replace("://0.0.0.0", "://localhost", StringComparison.Ordinal)
+                    .Replace("://[::]", "://localhost", StringComparison.Ordinal)
+                    .TrimEnd('/'))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (addresses.Count == 0)
+                return;
+
+            var primaryUrl = addresses[0];
+            var hangfireEnabled = app.Configuration.GetValue("Hangfire:Dashboard:Enabled", app.Environment.IsDevelopment());
+
+            Console.WriteLine();
+            Console.WriteLine("  ──────────────────────────────────────────────────────────────");
+            Console.WriteLine($"  CleanArchitecture.WebAPI ({app.Environment.EnvironmentName}) is ready!");
+            foreach (var addr in addresses)
+            {
+                Console.WriteLine($"  Listening on      : {addr}");
+            }
+            if (app.Environment.IsDevelopment())
+            {
+                Console.WriteLine($"  Scalar API Docs   : {primaryUrl}/scalar/v1");
+            }
+            if (hangfireEnabled)
+            {
+                Console.WriteLine($"  Hangfire Dashboard: {primaryUrl}/hangfire");
+            }
+            Console.WriteLine($"  Health Check      : {primaryUrl}/health");
+            Console.WriteLine("  ──────────────────────────────────────────────────────────────");
+            Console.WriteLine();
+        });
     }
 
     var logger = app.Services.GetRequiredService<ILogger<Program>>();
