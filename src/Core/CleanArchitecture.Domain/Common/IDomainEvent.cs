@@ -1,11 +1,9 @@
-using Mediator;
-
 namespace CleanArchitecture.Domain.Common;
 
 /// <summary>
-/// Marker interface untuk domain events
+/// Marker interface murni untuk domain events (bebas ketergantungan paket eksternal).
 /// </summary>
-public interface IDomainEvent : INotification
+public interface IDomainEvent
 {
     DateTime OccurredOn { get; }
 }

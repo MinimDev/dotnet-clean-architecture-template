@@ -1,7 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <PackageReference Include="Mediator.Abstractions" Version="3.0.2" />
-  </ItemGroup>
+  <!-- Pure Domain Layer: Zero External NuGet Package Dependencies -->
 
 </Project>
