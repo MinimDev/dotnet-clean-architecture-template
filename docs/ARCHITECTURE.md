@@ -241,6 +241,17 @@ For sensitive operations (e.g. checkout, create product, financial transaction):
 - Supports targeted personal notifications (`TargetUserId`) and system-wide broadcast alerts (`TargetUserId == null`).
 - Integrates with MassTransit consumers and background workers for asynchronous dispatch.
 
+### G. ADR: CQRS Data Access Convention (`IUnitOfWork` vs `IApplicationDbContext`)
+Both `IUnitOfWork` and `IApplicationDbContext` resolve to the **same Scoped `ApplicationDbContext` instance** per request, but their roles are strictly separated along CQRS boundaries and enforced automatically by `DataAccessConventionTests`:
+
+| Rule | Convention | Rationale |
+|---|---|---|
+| **R1 — Commands (`*.Commands.*`)** | Inject **`IUnitOfWork`** (`+ IRepository<T>`). Never inject `IApplicationDbContext`. | Keeps state mutations encapsulated inside Domain aggregates and easy to unit-test with mocked repositories. |
+| **R2 — Queries (`*.Queries.*`)** | Inject **`IApplicationDbContext`** (read-only). Never inject `IUnitOfWork` or `IRepository<T>`. Always use `AsNoTracking()` + DTO projection. | Enables full EF Core LINQ query composition, filtering, pagination, and zero-overhead SQL projection without loading full aggregates. |
+| **R3 — Single Commit Boundary** | `SaveChangesAsync` exists **only** on `IUnitOfWork` (removed from `IApplicationDbContext`). | Guarantees one clear transactional entry point for all state mutations. |
+| **R4 — Post-Commit Domain Events** | `ApplicationDbContext.SaveChangesAsync` queues domain events **only after** `base.SaveChangesAsync` succeeds; `IUnitOfWork.GetAndClearDomainEvents()` drains that committed queue. | Structurally prevents uncommitted/"ghost" domain events from being published if a database save fails. |
+| **R5 — Infrastructure Lifecycle** | `IUnitOfWork` does **not** implement `IDisposable`; Infrastructure services that persist changes save via `IUnitOfWork`. | Prevents premature disposal of the DI-owned Scoped `ApplicationDbContext`. |
+
 ---
 
 ## 5. Database Strategy & Multi-DbContext Architecture

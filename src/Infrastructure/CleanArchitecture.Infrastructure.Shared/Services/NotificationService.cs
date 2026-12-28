@@ -7,18 +7,22 @@ using Microsoft.Extensions.Logging;
 namespace CleanArchitecture.Infrastructure.Shared.Services;
 
 /// <summary>
-/// Implementasi INotificationService untuk penyimpanan notifikasi ke database
+/// Implementasi INotificationService: pembacaan ringan via <see cref="IApplicationDbContext"/>
+/// dan seluruh mutasi/penyimpanan via <see cref="IUnitOfWork"/>.
 /// </summary>
 public class NotificationService : INotificationService
 {
     private readonly IApplicationDbContext _context;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<NotificationService> _logger;
 
     public NotificationService(
         IApplicationDbContext context,
+        IUnitOfWork unitOfWork,
         ILogger<NotificationService> logger)
     {
         _context = context;
+        _unitOfWork = unitOfWork;
         _logger = logger;
     }
 
@@ -33,8 +37,8 @@ public class NotificationService : INotificationService
         try
         {
             var notification = Notification.Create(userId, title, message, type, actionUrl);
-            _context.Notifications.Add(notification);
-            await _context.SaveChangesAsync(ct);
+            _unitOfWork.Repository<Notification>().Add(notification);
+            await _unitOfWork.SaveChangesAsync(ct);
 
             _logger.LogInformation("In-App notification '{Title}' sent to user {UserId}.", title, userId);
         }
@@ -55,8 +59,8 @@ public class NotificationService : INotificationService
         try
         {
             var notification = Notification.Create(null, title, message, type, actionUrl);
-            _context.Notifications.Add(notification);
-            await _context.SaveChangesAsync(ct);
+            _unitOfWork.Repository<Notification>().Add(notification);
+            await _unitOfWork.SaveChangesAsync(ct);
 
             _logger.LogInformation("In-App broadcast notification '{Title}' published to all users.", title);
         }
@@ -69,21 +73,23 @@ public class NotificationService : INotificationService
 
     public async Task MarkAsReadAsync(Guid notificationId, string userId, CancellationToken ct = default)
     {
-        var notification = await _context.Notifications
-            .FirstOrDefaultAsync(n => n.Id == notificationId, ct);
+        var repository = _unitOfWork.Repository<Notification>();
+        var notification = await repository.GetByIdAsync(notificationId, ct);
 
         if (notification != null && (notification.UserId == null || notification.UserId == userId))
         {
             notification.MarkAsRead();
-            await _context.SaveChangesAsync(ct);
+            repository.Update(notification);
+            await _unitOfWork.SaveChangesAsync(ct);
         }
     }
 
     public async Task MarkAllAsReadAsync(string userId, CancellationToken ct = default)
     {
-        var unread = await _context.Notifications
-            .Where(n => (n.UserId == null || n.UserId == userId) && !n.IsRead)
-            .ToListAsync(ct);
+        var repository = _unitOfWork.Repository<Notification>();
+        var unread = await repository.FindAsync(
+            n => (n.UserId == null || n.UserId == userId) && !n.IsRead,
+            ct);
 
         if (unread.Count > 0)
         {
@@ -91,8 +97,9 @@ public class NotificationService : INotificationService
             foreach (var item in unread)
             {
                 item.MarkAsRead(now);
+                repository.Update(item);
             }
-            await _context.SaveChangesAsync(ct);
+            await _unitOfWork.SaveChangesAsync(ct);
         }
     }
 

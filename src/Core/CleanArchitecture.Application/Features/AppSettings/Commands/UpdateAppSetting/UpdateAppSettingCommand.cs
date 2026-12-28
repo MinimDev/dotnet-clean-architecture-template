@@ -1,8 +1,8 @@
 using System.Globalization;
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Application.Common.Models;
+using CleanArchitecture.Domain.Entities;
 using Mediator;
-using Microsoft.EntityFrameworkCore;
 
 namespace CleanArchitecture.Application.Features.AppSettings.Commands.UpdateAppSetting;
 
@@ -12,23 +12,24 @@ namespace CleanArchitecture.Application.Features.AppSettings.Commands.UpdateAppS
 public record UpdateAppSettingCommand(string Key, string Value) : IRequest<Result>;
 
 /// <summary>
-/// Handler untuk UpdateAppSettingCommand
+/// Handler untuk UpdateAppSettingCommand (menggunakan IUnitOfWork sesuai konvensi CQRS Write-Side).
 /// </summary>
 public class UpdateAppSettingCommandHandler : IRequestHandler<UpdateAppSettingCommand, Result>
 {
-    private readonly IApplicationDbContext _context;
+    private readonly IUnitOfWork _unitOfWork;
 
-    public UpdateAppSettingCommandHandler(IApplicationDbContext context)
+    public UpdateAppSettingCommandHandler(IUnitOfWork unitOfWork)
     {
-        _context = context;
+        _unitOfWork = unitOfWork;
     }
 
     public async ValueTask<Result> Handle(UpdateAppSettingCommand request, CancellationToken cancellationToken)
     {
         try
         {
-            var setting = await _context.AppSettings
-                .FirstOrDefaultAsync(s => s.Key == request.Key, cancellationToken);
+            var repository = _unitOfWork.Repository<AppSetting>();
+            var matches = await repository.FindAsync(s => s.Key == request.Key, cancellationToken);
+            var setting = matches.FirstOrDefault();
 
             if (setting == null)
             {
@@ -59,7 +60,8 @@ public class UpdateAppSettingCommandHandler : IRequestHandler<UpdateAppSettingCo
             }
 
             setting.UpdateValue(request.Value);
-            await _context.SaveChangesAsync(cancellationToken);
+            repository.Update(setting);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return Result.Success();
         }

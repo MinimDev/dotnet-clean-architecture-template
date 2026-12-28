@@ -1,7 +1,7 @@
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Application.Common.Models;
+using CleanArchitecture.Domain.Entities;
 using Mediator;
-using Microsoft.EntityFrameworkCore;
 
 namespace CleanArchitecture.Application.Features.Notifications.Commands.MarkAsRead;
 
@@ -11,28 +11,27 @@ namespace CleanArchitecture.Application.Features.Notifications.Commands.MarkAsRe
 public record MarkNotificationAsReadCommand(Guid Id) : IRequest<Result>;
 
 /// <summary>
-/// Handler untuk MarkNotificationAsReadCommand
+/// Handler untuk MarkNotificationAsReadCommand (menggunakan IUnitOfWork sesuai konvensi CQRS Write-Side).
 /// </summary>
 public class MarkNotificationAsReadCommandHandler : IRequestHandler<MarkNotificationAsReadCommand, Result>
 {
-    private readonly IApplicationDbContext _context;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUserService;
 
     public MarkNotificationAsReadCommandHandler(
-        IApplicationDbContext context,
+        IUnitOfWork unitOfWork,
         ICurrentUserService currentUserService)
     {
-        _context = context;
+        _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
     }
 
     public async ValueTask<Result> Handle(MarkNotificationAsReadCommand request, CancellationToken cancellationToken)
     {
         var userId = _currentUserService.UserId;
+        var repository = _unitOfWork.Repository<Notification>();
 
-        var notification = await _context.Notifications
-            .FirstOrDefaultAsync(n => n.Id == request.Id, cancellationToken);
-
+        var notification = await repository.GetByIdAsync(request.Id, cancellationToken);
         if (notification == null)
         {
             return Result.Failure($"Notification with ID '{request.Id}' was not found.");
@@ -45,7 +44,8 @@ public class MarkNotificationAsReadCommandHandler : IRequestHandler<MarkNotifica
         }
 
         notification.MarkAsRead();
-        await _context.SaveChangesAsync(cancellationToken);
+        repository.Update(notification);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
     }

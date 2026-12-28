@@ -121,23 +121,25 @@ public class DbAppSettingsService : IAppSettingsService
     public async Task SetAsync(string key, string value, CancellationToken ct = default)
     {
         using var scope = _scopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var repository = unitOfWork.Repository<AppSetting>();
 
-        var setting = await context.AppSettings
-            .FirstOrDefaultAsync(s => s.Key.ToLower() == key.ToLower(), ct);
+        var matches = await repository.FindAsync(s => s.Key.ToLower() == key.ToLower(), ct);
+        var setting = matches.FirstOrDefault();
 
         if (setting == null)
         {
             // Jika belum ada, buat sebagai dynamic string setting
             setting = AppSetting.Create(key, value, "string", null, "General", isReadOnly: false);
-            context.AppSettings.Add(setting);
+            repository.Add(setting);
         }
         else
         {
             setting.UpdateValue(value);
+            repository.Update(setting);
         }
 
-        await context.SaveChangesAsync(ct);
+        await unitOfWork.SaveChangesAsync(ct);
 
         // Update in-memory cache
         var cacheKey = GetCacheKey(key);

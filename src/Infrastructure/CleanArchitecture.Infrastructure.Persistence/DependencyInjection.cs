@@ -32,8 +32,9 @@ public static class DependencyInjection
         // Register IApplicationDbContext
         services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
 
-        // Register IUnitOfWork
+        // Register IUnitOfWork & open-generic Repository
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
         return services;
     }

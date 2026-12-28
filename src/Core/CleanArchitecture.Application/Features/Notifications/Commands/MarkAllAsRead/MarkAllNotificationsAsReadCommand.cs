@@ -1,7 +1,7 @@
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Application.Common.Models;
+using CleanArchitecture.Domain.Entities;
 using Mediator;
-using Microsoft.EntityFrameworkCore;
 
 namespace CleanArchitecture.Application.Features.Notifications.Commands.MarkAllAsRead;
 
@@ -11,38 +11,40 @@ namespace CleanArchitecture.Application.Features.Notifications.Commands.MarkAllA
 public record MarkAllNotificationsAsReadCommand : IRequest<Result>;
 
 /// <summary>
-/// Handler untuk MarkAllNotificationsAsReadCommand
+/// Handler untuk MarkAllNotificationsAsReadCommand (menggunakan IUnitOfWork sesuai konvensi CQRS Write-Side).
 /// </summary>
 public class MarkAllNotificationsAsReadCommandHandler : IRequestHandler<MarkAllNotificationsAsReadCommand, Result>
 {
-    private readonly IApplicationDbContext _context;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUserService;
 
     public MarkAllNotificationsAsReadCommandHandler(
-        IApplicationDbContext context,
+        IUnitOfWork unitOfWork,
         ICurrentUserService currentUserService)
     {
-        _context = context;
+        _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
     }
 
     public async ValueTask<Result> Handle(MarkAllNotificationsAsReadCommand request, CancellationToken cancellationToken)
     {
         var userId = _currentUserService.UserId;
+        var repository = _unitOfWork.Repository<Notification>();
 
-        var unreadNotifications = await _context.Notifications
-            .Where(n => (n.UserId == userId || n.UserId == null) && !n.IsRead)
-            .ToListAsync(cancellationToken);
-
-        var now = DateTime.UtcNow;
-        foreach (var notification in unreadNotifications)
-        {
-            notification.MarkAsRead(now);
-        }
+        var unreadNotifications = await repository.FindAsync(
+            n => (n.UserId == userId || n.UserId == null) && !n.IsRead,
+            cancellationToken);
 
         if (unreadNotifications.Count > 0)
         {
-            await _context.SaveChangesAsync(cancellationToken);
+            var now = DateTime.UtcNow;
+            foreach (var notification in unreadNotifications)
+            {
+                notification.MarkAsRead(now);
+                repository.Update(notification);
+            }
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
         return Result.Success();
