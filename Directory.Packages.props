@@ -40,9 +40,9 @@
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
     <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
     <PackageVersion Include="Hangfire.SqlServer" Version="1.8.25" />
-    <PackageVersion Include="MassTransit" Version="8.5.13" />
+    <PackageVersion Include="MassTransit" Version="9.3.1" />
     <PackageVersion Include="MassTransit.ActiveMQ" Version="8.5.13" />
-    <PackageVersion Include="MassTransit.RabbitMQ" Version="8.5.13" />
+    <PackageVersion Include="MassTransit.RabbitMQ" Version="9.3.1" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 
