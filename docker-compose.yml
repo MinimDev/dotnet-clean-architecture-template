@@ -70,15 +70,18 @@ services:
       - Jwt__RefreshTokenExpiryDays=7
       - Seed__Admin__Email=${SEED_ADMIN_EMAIL:-}
       - Seed__Admin__Password=${SEED_ADMIN_PASSWORD:-}
-#+#if (UseSqlServer)
+#+#if (UseSqlServer || UsePostgreSql)
     depends_on:
+#+#if (UseSqlServer)
       sqlserver:
         condition: service_healthy
-#+#elseif (UsePostgreSql)
-    depends_on:
+#+#endif
+#+#if (UsePostgreSql)
       postgres:
         condition: service_healthy
-#+#else
+#+#endif
+#+#endif
+#+#if (UseSqlite)
     volumes:
       - sqlite-data:/app/data
 #+#endif
