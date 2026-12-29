@@ -60,6 +60,7 @@
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
 
+  <!--#if (IncludeTests)-->
   <!-- Testing -->
   <ItemGroup>
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
@@ -70,6 +71,7 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />
   </ItemGroup>
+  <!--#endif-->
 
   <!-- Transitive Security Pins (enforced automatically via CentralPackageTransitivePinningEnabled) -->
   <ItemGroup>

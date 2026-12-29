@@ -1,14 +1,28 @@
 {
-    "$schema": "http://json.schemastore.org/vs-2017.3.host",
-    "icon": "icon.png",
-    "symbolInfo": [
-        {
-            "id": "Framework",
-            "name": {
-                "text": "Framework"
-            },
-            "isVisible": false
-        }
-    ],
-    "createInPlace": true
+  "$schema": "http://json.schemastore.org/vs-2017.3.host",
+  "icon": "icon.png",
+  "symbolInfo": [
+    {
+      "id": "Framework",
+      "name": {
+        "text": "Framework"
+      },
+      "isVisible": false
+    },
+    {
+      "id": "IncludeDocker",
+      "name": {
+        "text": "Include Docker & Docker Compose"
+      },
+      "isVisible": true
+    },
+    {
+      "id": "IncludeTests",
+      "name": {
+        "text": "Include Automated Test Projects"
+      },
+      "isVisible": true
+    }
+  ],
+  "createInPlace": true
 }

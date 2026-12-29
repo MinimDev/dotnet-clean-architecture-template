@@ -34,6 +34,6 @@ WORKDIR /app
 EXPOSE 8080
 EXPOSE 8081
 
-COPY --from=publish /app/publish .
+COPY --from=build /app/publish .
 USER $APP_UID
 ENTRYPOINT ["dotnet", "CleanArchitecture.WebAPI.dll"]

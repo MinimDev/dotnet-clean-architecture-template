@@ -3,7 +3,9 @@
   "author": "Minimdev",
   "classifications": [
     "Solution",
-    "Clean Architecture"
+    "Clean Architecture",
+    "WebAPI",
+    "Blazor"
   ],
   "name": "Clean Architecture Solution",
   "identity": "Minimdev.CleanArchitecture.Solution",
@@ -36,6 +38,21 @@
             "build.log",
             "msbuild.log"
           ]
+        },
+        {
+          "condition": "(!IncludeDocker)",
+          "exclude": [
+            "Dockerfile",
+            ".dockerignore",
+            "docker-compose.yml",
+            ".env.example"
+          ]
+        },
+        {
+          "condition": "(!IncludeTests)",
+          "exclude": [
+            "tests/**"
+          ]
         }
       ]
     }
@@ -46,6 +63,56 @@
       "description": "The target framework for the project.",
       "defaultValue": "net10.0",
       "replaces": "net10.0"
+    },
+    "IncludeDocker": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "Include Docker Support",
+      "description": "Include Dockerfile, docker-compose.yml, .dockerignore, and .env.example."
+    },
+    "IncludeTests": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "Include Test Projects",
+      "description": "Include Domain Unit, Application Unit (Architecture), and Integration Test projects."
+    }
+  },
+  "SpecialCustomOperations": {
+    "**/*.razor": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "style": "line",
+            "token": "@*"
+          }
+        },
+        {
+          "type": "conditional",
+          "configuration": {
+            "style": "custom",
+            "if": ["#if"],
+            "else": ["#else"],
+            "elseif": ["#elseif", "#elif"],
+            "endif": ["#endif"],
+            "trim": "true",
+            "wholeLine": "true"
+          }
+        }
+      ]
+    },
+    ".env.example": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "style": "line",
+            "token": "#"
+          }
+        }
+      ]
     }
   },
   "primaryOutputs": [

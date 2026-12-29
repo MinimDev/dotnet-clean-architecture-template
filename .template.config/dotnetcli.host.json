@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json.schemastore.org/dotnetcli.host",
+  "symbolInfo": {
+    "Framework": {
+      "longName": "framework",
+      "shortName": "f"
+    },
+    "IncludeDocker": {
+      "longName": "include-docker",
+      "shortName": "d"
+    },
+    "IncludeTests": {
+      "longName": "include-tests",
+      "shortName": "t"
+    }
+  }
+}

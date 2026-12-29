@@ -6,4 +6,9 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
+  <!--#if (false)-->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);IncludeDocker;IncludeTests;UseWebUI;UseOpenTelemetry;UseMessaging;UseHangfire;IncludeSample;UseSqlServer</DefineConstants>
+  </PropertyGroup>
+  <!--#endif-->
 </Project>
