@@ -14,12 +14,14 @@
             Dashboard
         </MudNavLink>
         
+@*#if (IncludeSample)*@
         @if (TokenProvider.HasPermission(Permissions.Products.View))
         {
             <MudNavLink Href="products" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.Inventory2" Class="nav-item-modern">
                 Products
             </MudNavLink>
         }
+@*#endif*@
         
         <!-- Management & Administration Section -->
         @if (TokenProvider.Roles.Contains("Admin") || 

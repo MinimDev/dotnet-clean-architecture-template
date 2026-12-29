@@ -121,7 +121,9 @@ builder.Services.AddScoped<TokenProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider, ApiAuthenticationStateProvider>();
 builder.Services.AddScoped<AuthorizedHttpClient>();
 builder.Services.AddScoped<AuthClient>();
+#if (IncludeSample)
 builder.Services.AddScoped<ProductsClient>();
+#endif
 builder.Services.AddScoped<AuditLogsClient>();
 builder.Services.AddScoped<AppSettingsClient>();
 builder.Services.AddScoped<NotificationsClient>();

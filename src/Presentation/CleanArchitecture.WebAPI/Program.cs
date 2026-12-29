@@ -215,11 +215,13 @@ builder.Services.AddOutputCache(options =>
         .With(req => req.HttpContext.Request.Method == "GET")
         .Tag("all"));
 
+#if (IncludeSample)
     // Named policy for products list (shorter TTL)
     options.AddPolicy("products", policy => policy
         .Expire(TimeSpan.FromSeconds(30))
         .SetVaryByQuery("pageNumber", "pageSize", "status", "searchTerm")
         .Tag("products"));
+#endif
 });
 
 #if (UseHangfire)

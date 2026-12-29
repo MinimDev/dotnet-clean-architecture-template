@@ -74,6 +74,27 @@
             "src/Core/CleanArchitecture.Application/Common/Interfaces/Jobs/**",
             "src/Infrastructure/CleanArchitecture.Infrastructure.Shared/Jobs/**"
           ]
+        },
+        {
+          "condition": "(!IncludeSample)",
+          "exclude": [
+            "src/Core/CleanArchitecture.Domain/Entities/Product.cs",
+            "src/Core/CleanArchitecture.Domain/Enums/ProductStatus.cs",
+            "src/Core/CleanArchitecture.Domain/Events/ProductCreatedEvent.cs",
+            "src/Core/CleanArchitecture.Application/Features/Products/**",
+            "src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/Configurations/ProductConfiguration.cs",
+            "src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/Migrations/**",
+            "src/Infrastructure/CleanArchitecture.Infrastructure.Messaging/Consumers/ProductCreatedConsumer.cs",
+            "src/Presentation/CleanArchitecture.WebAPI/Controllers/ProductsController.cs",
+            "src/Presentation/CleanArchitecture.WebUI/Components/Pages/Products/**",
+            "src/Presentation/CleanArchitecture.WebUI/Services/ProductsClient.cs",
+            "src/Presentation/CleanArchitecture.WebUI/Services/Models/CreateProductCommand.cs",
+            "src/Presentation/CleanArchitecture.WebUI/Services/Models/ProductDto.cs",
+            "src/Presentation/CleanArchitecture.WebUI/Services/Models/UpdateProductDto.cs",
+            "tests/CleanArchitecture.Domain.UnitTests/Entities/ProductTests.cs",
+            "tests/CleanArchitecture.Application.UnitTests/Features/Products/**",
+            "tests/CleanArchitecture.Application.IntegrationTests/ProductsControllerTests.cs"
+          ]
         }
       ]
     }
@@ -126,6 +147,13 @@
       "defaultValue": "true",
       "displayName": "Include Background Jobs (Hangfire)",
       "description": "Include Hangfire background job server, dashboard, JobsController, and job permissions."
+    },
+    "IncludeSample": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "Include Sample Product Feature",
+      "description": "Include the sample Product entity, CQRS commands/queries, REST controller, Blazor pages, and Product tests."
     }
   },
   "SpecialCustomOperations": {

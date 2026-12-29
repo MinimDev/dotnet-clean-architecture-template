@@ -67,7 +67,9 @@ public class UsersControllerTests : IClassFixture<CustomWebApplicationFactory>
 
         var permissions = await response.Content.ReadFromJsonAsync<Dictionary<string, List<string>>>();
         permissions.ShouldNotBeNull();
+#if (IncludeSample)
         permissions.ContainsKey("Products").ShouldBeTrue();
+#endif
         permissions.ContainsKey("Users").ShouldBeTrue();
         permissions.ContainsKey("Audit Logs").ShouldBeTrue();
         permissions.ContainsKey("App Settings").ShouldBeTrue();
@@ -87,7 +89,7 @@ public class UsersControllerTests : IClassFixture<CustomWebApplicationFactory>
 
         var permissions = await response.Content.ReadFromJsonAsync<List<string>>();
         permissions.ShouldNotBeNull();
-        permissions.ShouldContain(Permissions.Products.View);
+        permissions.ShouldContain(Permissions.Notifications.View);
     }
 
     [Fact]
@@ -99,7 +101,7 @@ public class UsersControllerTests : IClassFixture<CustomWebApplicationFactory>
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Content = JsonContent.Create(new UpdateRolePermissionsRequest
         {
-            Permissions = new List<string> { Permissions.Products.View, Permissions.Products.Create }
+            Permissions = new List<string> { Permissions.Notifications.View, Permissions.Notifications.Manage }
         });
 
         var response = await _client.SendAsync(request);
@@ -111,12 +113,12 @@ public class UsersControllerTests : IClassFixture<CustomWebApplicationFactory>
     {
         var token = await GetAccessTokenAsync("testadmin@test.com", "Admin123!");
 
-        // Update Member to have Products.View and Products.Create
+        // Update Member permissions
         using var updateRequest = new HttpRequestMessage(HttpMethod.Put, "api/v1/Users/roles/Member/permissions");
         updateRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         updateRequest.Content = JsonContent.Create(new UpdateRolePermissionsRequest
         {
-            Permissions = new List<string> { Permissions.Products.View, Permissions.Products.Create }
+            Permissions = new List<string> { Permissions.Notifications.View, Permissions.Notifications.Manage }
         });
 
         var updateResponse = await _client.SendAsync(updateRequest);
@@ -131,7 +133,7 @@ public class UsersControllerTests : IClassFixture<CustomWebApplicationFactory>
 
         var permissions = await getResponse.Content.ReadFromJsonAsync<List<string>>();
         permissions.ShouldNotBeNull();
-        permissions.ShouldContain(Permissions.Products.Create);
+        permissions.ShouldContain(Permissions.Notifications.Manage);
     }
 
     private async Task<string> GetAccessTokenAsync(string email, string password)

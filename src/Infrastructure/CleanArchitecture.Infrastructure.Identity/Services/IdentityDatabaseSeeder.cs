@@ -79,7 +79,12 @@ public class IdentityDatabaseSeeder
         var memberPerms = await _permissionService.GetPermissionsForRoleAsync("Member", cancellationToken);
         if (memberPerms.Count == 0)
         {
-            await _permissionService.UpdateRolePermissionsAsync("Member", [Permissions.Products.View], cancellationToken);
+#if (IncludeSample)
+            string[] defaultMemberPerms = [Permissions.Products.View, Permissions.Notifications.View];
+#else
+            string[] defaultMemberPerms = [Permissions.Notifications.View];
+#endif
+            await _permissionService.UpdateRolePermissionsAsync("Member", defaultMemberPerms, cancellationToken);
         }
     }
 

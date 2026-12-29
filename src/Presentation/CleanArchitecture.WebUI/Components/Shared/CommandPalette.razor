@@ -311,10 +311,12 @@
                 NavigationManager.NavigateTo("");
                 return Task.CompletedTask;
             }),
+#if (IncludeSample)
             new("nav-products", "Products Catalog", "View and manage products & pricing", "Navigation", Icons.Material.Rounded.Inventory2, null, "items inventory goods", () => {
                 NavigationManager.NavigateTo("products");
                 return Task.CompletedTask;
             }),
+#endif
         };
 
         // RBAC / Management Navigation

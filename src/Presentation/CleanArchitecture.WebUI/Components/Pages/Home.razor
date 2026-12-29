@@ -19,21 +19,23 @@
             <div>
                 <div class="d-inline-flex align-center gap-2 status-pill mb-2" style="background: rgba(var(--mud-palette-primary-rgb), 0.12); color: var(--mud-palette-primary); font-size: 0.72rem;">
                     <span class="pulse-dot pulse-primary"></span>
-                    <span>Clean Architecture Solution Template · v1.8.0 GA</span>
+                    <span>Clean Architecture Solution Template · v1.11.0 GA</span>
                 </div>
                 <MudText Typo="Typo.h5" Class="font-weight-bold mb-1 text-gradient-primary" Style="letter-spacing: -0.01em;">
                     Welcome back, @(_userName ?? "Developer")!
                 </MudText>
                 <MudText Typo="Typo.body2" Color="Color.Secondary" Style="max-width: 680px; font-size: 0.8125rem; line-height: 1.45;">
-                    Enterprise solution starter implementing Clean Architecture principles with .NET 10, Blazor Server, MediatR CQRS, and Permission-Based Access Control (PBAC).
+                    Enterprise solution starter implementing Clean Architecture principles with .NET 10, Blazor Server, Source-Generated Mediator CQRS, and Permission-Based Access Control (PBAC).
                 </MudText>
             </div>
 
             <div class="d-flex gap-2 flex-wrap">
+@*#if (IncludeSample)*@
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Inventory2"
                            OnClick='() => NavigationManager.NavigateTo("products")' Class="rounded-lg px-3 py-1-5 hover-lift" Size="Size.Small">
                     View Products
                 </MudButton>
+@*#endif*@
                 @if (TokenProvider.Roles.Contains("Admin"))
                 {
                     <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AdminPanelSettings"
@@ -55,11 +57,11 @@
                       OnClick='() => NavigationManager.NavigateTo("users")' />
         </MudItem>
         <MudItem xs="12" sm="6" md="3" Class="d-flex flex-column">
-            <StatCard Title="Catalog Domain" Value="CQRS Pipeline" Subtitle="Idempotency-Key guarded"
+            <StatCard Title="@_domainCardTitle" Value="CQRS Pipeline" Subtitle="Idempotency-Key guarded"
                       Icon="@Icons.Material.Rounded.Inventory2" IconColor="Color.Success"
                       BadgeText="Output Cache" BadgeColor="Color.Success"
-                      TrendText="Real-time Cache" IsTrendPositive="true"
-                      OnClick='() => NavigationManager.NavigateTo("products")' />
+                      TrendText="Strict UoW Split" IsTrendPositive="true"
+                      OnClick='() => NavigationManager.NavigateTo(_domainCardRoute)' />
         </MudItem>
         <MudItem xs="12" sm="6" md="3" Class="d-flex flex-column">
             <StatCard Title="Data Integrity" Value="Audit Trail" Subtitle="Side-by-side JSON diffs"
@@ -247,6 +249,13 @@
 
 @code {
     private string? _userName;
+#if (IncludeSample)
+    private const string _domainCardTitle = "Catalog Domain";
+    private const string _domainCardRoute = "products";
+#else
+    private const string _domainCardTitle = "Core Domain";
+    private const string _domainCardRoute = "settings";
+#endif
 
     protected override async Task OnInitializedAsync()
     {

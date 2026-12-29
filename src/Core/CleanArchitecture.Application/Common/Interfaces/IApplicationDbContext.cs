@@ -16,7 +16,9 @@ namespace CleanArchitecture.Application.Common.Interfaces;
 /// </summary>
 public interface IApplicationDbContext
 {
+#if (IncludeSample)
     DbSet<Product> Products { get; }
+#endif
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<AppSetting> AppSettings { get; }
     DbSet<Notification> Notifications { get; }

@@ -19,7 +19,9 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     {
     }
 
+#if (IncludeSample)
     public DbSet<Product> Products => Set<Product>();
+#endif
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<Notification> Notifications => Set<Notification>();
@@ -74,8 +76,10 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
+#if (IncludeSample)
         // Global query filter untuk soft delete
         modelBuilder.Entity<Product>().HasQueryFilter(p => !p.IsDeleted);
+#endif
 
         base.OnModelCreating(modelBuilder);
     }

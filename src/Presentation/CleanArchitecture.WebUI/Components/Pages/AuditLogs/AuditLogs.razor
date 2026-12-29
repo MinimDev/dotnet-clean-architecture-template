@@ -71,7 +71,9 @@
                                 <MudSelect T="string" Label="Entity" Value="@_selectedEntity" ValueChanged="FilterByEntity"
                                            Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="rounded-lg bg-surface" Clearable="true">
                                     <MudSelectItem Value="@((string?)null)">All Entities</MudSelectItem>
+@*#if (IncludeSample)*@
                                     <MudSelectItem Value="@("Product")">Product</MudSelectItem>
+@*#endif*@
                                 </MudSelect>
                             </MudItem>
 

@@ -12,10 +12,12 @@ public class PermissionsTests
 
         all.ShouldNotBeEmpty();
         all.Count.ShouldBe(all.Distinct().Count());
+#if (IncludeSample)
         all.ShouldContain(Permissions.Products.View);
         all.ShouldContain(Permissions.Products.Create);
         all.ShouldContain(Permissions.Products.Edit);
         all.ShouldContain(Permissions.Products.Delete);
+#endif
         all.ShouldContain(Permissions.Users.View);
         all.ShouldContain(Permissions.Users.ManageRoles);
         all.ShouldContain(Permissions.Users.ManagePermissions);
@@ -35,7 +37,9 @@ public class PermissionsTests
         var grouped = Permissions.GetGrouped();
 
         grouped.ShouldNotBeNull();
+#if (IncludeSample)
         grouped.Keys.ShouldContain("Products");
+#endif
         grouped.Keys.ShouldContain("Users");
         grouped.Keys.ShouldContain("Audit Logs");
         grouped.Keys.ShouldContain("App Settings");
@@ -44,7 +48,9 @@ public class PermissionsTests
         grouped.Keys.ShouldContain("Jobs");
 #endif
 
+#if (IncludeSample)
         grouped["Products"].ShouldContain(Permissions.Products.View);
+#endif
         grouped["Users"].ShouldContain(Permissions.Users.ManagePermissions);
         grouped["Audit Logs"].ShouldContain(Permissions.AuditLogs.View);
 #if (UseHangfire)

@@ -122,6 +122,7 @@ public class RateLimitingLockoutAndIdempotencyTests : IClassFixture<CustomWebApp
         resp.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
+#if (IncludeSample)
     // ─── P1-7: Scoped Idempotency, Payload Fingerprint (422), Concurrent Lock ───
 
     [Fact]
@@ -177,6 +178,7 @@ public class RateLimitingLockoutAndIdempotencyTests : IClassFixture<CustomWebApp
         using var tamperedResp = await client.SendAsync(tamperedReq);
         tamperedResp.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
     }
+#endif
 
     private static async Task<string> LoginAsync(HttpClient client, string email, string password)
     {

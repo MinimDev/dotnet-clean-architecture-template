@@ -37,6 +37,7 @@ public class AuditLogsControllerTests : IClassFixture<CustomWebApplicationFactor
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
+#if (IncludeSample)
     [Fact]
     public async Task AuditLogs_ShouldAutomaticallyCapture_WhenProductIsCreatedUpdatedAndDeleted()
     {
@@ -136,6 +137,7 @@ public class AuditLogsControllerTests : IClassFixture<CustomWebApplicationFactor
         deletedLog.ShouldNotBeNull();
         deletedLog.Action.ShouldBe("Deleted");
     }
+#endif
 
     private async Task<string> GetAccessTokenAsync(string email, string password)
     {

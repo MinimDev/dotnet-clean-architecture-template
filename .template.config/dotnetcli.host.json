@@ -28,6 +28,10 @@
     "UseHangfire": {
       "longName": "use-hangfire",
       "shortName": "hf"
+    },
+    "IncludeSample": {
+      "longName": "include-sample",
+      "shortName": "s"
     }
   }
 }

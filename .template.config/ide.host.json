@@ -50,6 +50,13 @@
         "text": "Include Background Jobs & Scheduler (Hangfire)"
       },
       "isVisible": true
+    },
+    {
+      "id": "IncludeSample",
+      "name": {
+        "text": "Include Sample Product CRUD Feature"
+      },
+      "isVisible": true
     }
   ],
   "createInPlace": true

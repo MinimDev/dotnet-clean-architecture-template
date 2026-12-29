@@ -131,7 +131,12 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             // Seed Role Permissions
             var permissionService = scopedSp.GetRequiredService<CleanArchitecture.Application.Common.Interfaces.IPermissionService>();
             permissionService.UpdateRolePermissionsAsync("Admin", CleanArchitecture.Application.Common.Security.Permissions.GetAll()).GetAwaiter().GetResult();
-            permissionService.UpdateRolePermissionsAsync("Member", new[] { CleanArchitecture.Application.Common.Security.Permissions.Products.View }).GetAwaiter().GetResult();
+#if (IncludeSample)
+            string[] defaultMemberPermissions = [CleanArchitecture.Application.Common.Security.Permissions.Products.View, CleanArchitecture.Application.Common.Security.Permissions.Notifications.View];
+#else
+            string[] defaultMemberPermissions = [CleanArchitecture.Application.Common.Security.Permissions.Notifications.View];
+#endif
+            permissionService.UpdateRolePermissionsAsync("Member", defaultMemberPermissions).GetAwaiter().GetResult();
         }
 
         return host;

@@ -5,6 +5,7 @@ namespace CleanArchitecture.Application.Common.Security;
 /// </summary>
 public static class Permissions
 {
+#if (IncludeSample)
     public static class Products
     {
         public const string View = "Permissions.Products.View";
@@ -12,6 +13,7 @@ public static class Permissions
         public const string Edit = "Permissions.Products.Edit";
         public const string Delete = "Permissions.Products.Delete";
     }
+#endif
 
     public static class Users
     {
@@ -51,10 +53,12 @@ public static class Permissions
     {
         return new List<string>
         {
+#if (IncludeSample)
             Products.View,
             Products.Create,
             Products.Edit,
             Products.Delete,
+#endif
             Users.View,
             Users.ManageRoles,
             Users.ManagePermissions,
@@ -76,7 +80,9 @@ public static class Permissions
     {
         return new Dictionary<string, List<string>>
         {
+#if (IncludeSample)
             ["Products"] = new() { Products.View, Products.Create, Products.Edit, Products.Delete },
+#endif
             ["Users"] = new() { Users.View, Users.ManageRoles, Users.ManagePermissions },
             ["Audit Logs"] = new() { AuditLogs.View },
             ["App Settings"] = new() { AppSettings.View, AppSettings.Edit },

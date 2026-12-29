@@ -139,7 +139,9 @@
                         </div>
                         <MudList T="string" Dense="true" Style="background: var(--mud-palette-surface) !important; color: var(--mud-palette-text-primary) !important;">
                             <MudListItem Icon="@Icons.Material.Rounded.Dashboard" OnClick='() => { _isUserMenuOpen = false; NavigationManager.NavigateTo(""); }' Style="color: var(--mud-palette-text-primary) !important;">Dashboard</MudListItem>
+@*#if (IncludeSample)*@
                             <MudListItem Icon="@Icons.Material.Rounded.Inventory2" OnClick='() => { _isUserMenuOpen = false; NavigationManager.NavigateTo("products"); }' Style="color: var(--mud-palette-text-primary) !important;">Products</MudListItem>
+@*#endif*@
                             @if (TokenProvider.Roles.Contains("Admin"))
                             {
                                 <MudListItem Icon="@Icons.Material.Rounded.People" OnClick='() => { _isUserMenuOpen = false; NavigationManager.NavigateTo("users"); }' Style="color: var(--mud-palette-text-primary) !important;">Users & PBAC</MudListItem>

@@ -1,9 +1,10 @@
 using CleanArchitecture.Application.Common.Behaviours;
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Application.Common.Models;
-using CleanArchitecture.Application.Features.Products.Commands.CreateProduct;
 using CleanArchitecture.Domain.Common;
 using CleanArchitecture.Domain.Entities;
+using CleanArchitecture.Domain.Events;
+using Mediator;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
@@ -12,50 +13,61 @@ namespace CleanArchitecture.Application.UnitTests.Common.Behaviours;
 
 public class DomainEventPublishingBehaviourTests
 {
+    private sealed record TestWriteCommand : IMessage;
+
     [Fact]
-    public async Task CreateProductThroughPipeline_WhenSaveChangesThrows_DoesNotPublishGhostDomainEvents()
+    public async Task Handle_WhenDownstreamHandlerThrows_DoesNotPublishGhostDomainEvents()
     {
-        // Regression test for REL-01:
-        // Previously CreateProductCommandHandler caught generic Exception and returned Failure,
-        // while Product remained tracked with ProductCreatedEvent — causing DomainEventPublishingBehaviour
-        // to publish an event for a product that failed to save.
-        Product? addedProduct = null;
-
-        var mockRepo = new Mock<IRepository<Product>>();
-        mockRepo.Setup(r => r.Add(It.IsAny<Product>()))
-            .Callback<Product>(p => addedProduct = p);
-
+        var setting = AppSetting.Create("Feature.X", "true");
         var mockUow = new Mock<IUnitOfWork>();
-        mockUow.Setup(u => u.Repository<Product>()).Returns(mockRepo.Object);
-        mockUow.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("Simulated SQL constraint / connection failure"));
         mockUow.Setup(u => u.GetAndClearDomainEvents())
-            .Returns(() => addedProduct?.DomainEvents.ToList() ?? new List<IDomainEvent>());
+            .Returns([new AppSettingChangedEvent(setting)]);
 
         var mockEventBus = new Mock<IEventBus>();
 
-        var handler = new CreateProductCommandHandler(mockUow.Object);
-        var behaviour = new DomainEventPublishingBehaviour<CreateProductCommand, Result<Guid>>(
-            NullLogger<DomainEventPublishingBehaviour<CreateProductCommand, Result<Guid>>>.Instance,
+        var behaviour = new DomainEventPublishingBehaviour<TestWriteCommand, Result<Guid>>(
+            NullLogger<DomainEventPublishingBehaviour<TestWriteCommand, Result<Guid>>>.Instance,
             mockUow.Object,
             mockEventBus.Object);
 
-        var command = new CreateProductCommand
-        {
-            Name = "Ghost Product",
-            Description = "Should never emit event on failed save",
-            Price = 99m,
-            Stock = 5
-        };
-
         await Should.ThrowAsync<InvalidOperationException>(async () =>
             await behaviour.Handle(
-                command,
-                (msg, ct) => handler.Handle(msg, ct),
+                new TestWriteCommand(),
+                (_, _) => throw new InvalidOperationException("Simulated SQL constraint / connection failure"),
                 CancellationToken.None));
 
+        mockUow.Verify(u => u.GetAndClearDomainEvents(), Times.Never);
         mockEventBus.Verify(
             b => b.PublishAsync(It.IsAny<IDomainEvent>(), It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_WhenCommittedDomainEventsExist_PublishesAllEventsToEventBus()
+    {
+        var committedEvent = new AppSettingChangedEvent(AppSetting.Create("Feature.X", "true"));
+
+        var mockUow = new Mock<IUnitOfWork>();
+        mockUow.Setup(u => u.GetAndClearDomainEvents())
+            .Returns([committedEvent]);
+
+        var mockEventBus = new Mock<IEventBus>();
+
+        var behaviour = new DomainEventPublishingBehaviour<TestWriteCommand, Result<bool>>(
+            NullLogger<DomainEventPublishingBehaviour<TestWriteCommand, Result<bool>>>.Instance,
+            mockUow.Object,
+            mockEventBus.Object);
+
+        var res = await behaviour.Handle(
+            new TestWriteCommand(),
+            (_, _) => ValueTask.FromResult(Result<bool>.Success(true)),
+            CancellationToken.None);
+
+        res.IsSuccess.ShouldBeTrue();
+        mockEventBus.Verify(
+            b => b.PublishAsync(
+                It.Is<object>(e => ReferenceEquals(e, committedEvent)),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 }
