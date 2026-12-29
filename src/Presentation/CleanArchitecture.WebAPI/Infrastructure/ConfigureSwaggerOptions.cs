@@ -31,14 +31,13 @@ public class ConfigureSwaggerOptions : IConfigureOptions<SwaggerGenOptions>
             options.SwaggerDoc(description.GroupName, CreateInfoForApiVersion(description));
         }
 
-        // Add JWT bearer token security configuration
+        // Add OpenAPI 3.0 HTTP Bearer JWT security configuration (Scalar / Swagger UI auto-prepends "Bearer ")
         options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
         {
-            Description = "JWT Authorization header using the Bearer scheme.",
-            Name = "Authorization",
-            In = ParameterLocation.Header,
-            Type = SecuritySchemeType.ApiKey,
-            Scheme = "Bearer"
+            Description = "Paste your JWT Access Token directly (without the 'Bearer ' prefix).",
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT"
         });
 
         options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
