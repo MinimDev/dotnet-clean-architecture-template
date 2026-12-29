@@ -20,6 +20,10 @@
     "UseOpenTelemetry": {
       "longName": "use-otel",
       "shortName": "otel"
+    },
+    "UseMessaging": {
+      "longName": "use-messaging",
+      "shortName": "msg"
     }
   }
 }

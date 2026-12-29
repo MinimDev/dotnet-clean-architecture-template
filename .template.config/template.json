@@ -59,6 +59,12 @@
           "exclude": [
             "src/Presentation/CleanArchitecture.WebUI/**"
           ]
+        },
+        {
+          "condition": "(!UseMessaging)",
+          "exclude": [
+            "src/Infrastructure/CleanArchitecture.Infrastructure.Messaging/**"
+          ]
         }
       ]
     }
@@ -97,6 +103,13 @@
       "defaultValue": "true",
       "displayName": "Include OpenTelemetry",
       "description": "Include OpenTelemetry tracing, metrics, and OTLP logging instrumentation."
+    },
+    "UseMessaging": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "Include Distributed Messaging (MassTransit)",
+      "description": "Include CleanArchitecture.Infrastructure.Messaging with MassTransit (InMemory, RabbitMQ, ActiveMQ)."
     }
   },
   "SpecialCustomOperations": {

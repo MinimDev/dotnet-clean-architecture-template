@@ -4,7 +4,7 @@ namespace CleanArchitecture.Application.Common.Interfaces;
 /// Abstraksi untuk publish integration events ke message bus (MassTransit).
 /// Application layer tidak bergantung langsung pada MassTransit — hanya interface ini.
 /// 
-/// Implementasi: <see cref="CleanArchitecture.Infrastructure.Messaging.MassTransitEventBus"/>
+/// Implementasi: <c>MassTransitEventBus</c> (distributed) atau <c>NullEventBus</c> (fallback in-process).
 /// 
 /// Cara menggunakan (dari Command Handler):
 /// <code>

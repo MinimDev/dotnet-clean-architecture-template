@@ -36,6 +36,13 @@
         "text": "Include OpenTelemetry (Tracing, Metrics & Logs)"
       },
       "isVisible": true
+    },
+    {
+      "id": "UseMessaging",
+      "name": {
+        "text": "Include Distributed Messaging (MassTransit)"
+      },
+      "isVisible": true
     }
   ],
   "createInPlace": true

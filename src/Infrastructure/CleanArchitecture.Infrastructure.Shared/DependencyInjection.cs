@@ -1,6 +1,7 @@
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Infrastructure.Shared.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CleanArchitecture.Infrastructure.Shared;
 
@@ -35,6 +36,9 @@ public static class DependencyInjection
 
         // In-App Notification Service
         services.AddScoped<INotificationService, NotificationService>();
+
+        // Fallback in-process no-op EventBus (overridden when MassTransit is active)
+        services.TryAddScoped<IEventBus, NullEventBus>();
 
         return services;
     }

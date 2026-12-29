@@ -34,7 +34,9 @@
     <ProjectReference Include="..\..\Infrastructure\CleanArchitecture.Infrastructure.Persistence\CleanArchitecture.Infrastructure.Persistence.csproj" />
     <ProjectReference Include="..\..\Infrastructure\CleanArchitecture.Infrastructure.Identity\CleanArchitecture.Infrastructure.Identity.csproj" />
     <ProjectReference Include="..\..\Infrastructure\CleanArchitecture.Infrastructure.Shared\CleanArchitecture.Infrastructure.Shared.csproj" />
+    <!--#if (UseMessaging)-->
     <ProjectReference Include="..\..\Infrastructure\CleanArchitecture.Infrastructure.Messaging\CleanArchitecture.Infrastructure.Messaging.csproj" />
+    <!--#endif-->
   </ItemGroup>
 
 </Project>

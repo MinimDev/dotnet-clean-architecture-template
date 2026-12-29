@@ -45,6 +45,7 @@ services:
 volumes:
   sqlserver-data:
 
+#+#if (UseMessaging)
 # ─── Optional: Message Brokers (MassTransit) ──────────────────────────────────
 # Uncomment the broker that matches "MassTransit:Transport" in appsettings.json.
 # Default transport is "InMemory" (no broker needed).
@@ -73,3 +74,4 @@ volumes:
 #    environment:
 #      ACTIVEMQ_USERNAME: admin
 #      ACTIVEMQ_PASSWORD: admin
+#+#endif

@@ -4,7 +4,9 @@ using Asp.Versioning.ApiExplorer;
 using CleanArchitecture.Application;
 using CleanArchitecture.Infrastructure.Identity;
 using CleanArchitecture.Infrastructure.Identity.Models;
+#if (UseMessaging)
 using CleanArchitecture.Infrastructure.Messaging;
+#endif
 using CleanArchitecture.Infrastructure.Persistence;
 using CleanArchitecture.Infrastructure.Shared;
 using CleanArchitecture.WebAPI.Middleware;
@@ -95,11 +97,13 @@ builder.Services.AddPersistence(builder.Configuration);
 builder.Services.AddIdentityInfrastructure(builder.Configuration, builder.Environment);
 builder.Services.AddSharedServices();
 
+#if (UseMessaging)
 // ─── Messaging (MassTransit) ─────────────────────────────────────────────────
 // Default transport: InMemory (tidak perlu broker eksternal).
 // Ubah "MassTransit:Transport" di appsettings.json ke "RabbitMQ" atau "ActiveMQ" untuk production.
 // Disable: set "MassTransit:Enabled": false
 builder.Services.AddMessaging(builder.Configuration);
+#endif
 
 // ─── API Versioning ───────────────────────────────────────────────────────────
 builder.Services.AddApiVersioning(options =>
