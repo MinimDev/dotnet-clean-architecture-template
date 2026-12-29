@@ -5,8 +5,8 @@
     <PackageId>Minimdev.CleanArchitecture.Template</PackageId>
     <Title>Clean Architecture Solution Template</Title>
     <Authors>Minimdev</Authors>
-    <Description>Clean Architecture Solution Template by Minimdev. Features layered architecture (Core, Infrastructure, Presentation), .NET 10 support, Compile-Time Source-Generated Mediator (100% Free MIT), Refresh Token system, PBAC Security, Integration Tests, and full Visual Studio 2022 &amp; 2026 compatibility via 'dotnet new' or New Project dialog.</Description>
-    <PackageTags>clean-architecture;csharp;dotnet-new;template;solution;mediator;cqrs;blazor;mudblazor;net10</PackageTags>
+    <Description>Clean Architecture Solution Template by Minimdev (.NET 10). Modular 'dotnet new' &amp; Visual Studio / Rider wizard parameters for SQL Server, PostgreSQL, or SQLite, optional Blazor MudBlazor WebUI, MassTransit Event Bus, Hangfire Background Jobs, OpenTelemetry, Docker, and blank-slate mode. Features pure 0-package Domain, Compile-Time Source-Generated Mediator (MIT), strict CQRS UnitOfWork/Query split, and hardened PBAC security.</Description>
+    <PackageTags>clean-architecture;csharp;dotnet-new;template;solution;mediator;cqrs;blazor;mudblazor;postgresql;sqlite;sqlserver;net10</PackageTags>
     <TargetFramework>net10.0</TargetFramework>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <IncludeContentInPack>true</IncludeContentInPack>
@@ -17,8 +17,8 @@
     <PackageProjectUrl>https://docs.minimdev.com</PackageProjectUrl>
     <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>1.10.0</Version>
-    <PackageReleaseNotes>v1.10.0 Hardening &amp; Consistency: Security-hardened defaults (environment-aware Identity seeding, startup JWT secret validation, per-IP partitioned rate limiting + account lockout, user/type-scoped idempotency with SHA-256 payload fingerprint &amp; in-flight locking, sanitized non-dev 500 errors with traceId, parameterized &amp; gated Hangfire setup, non-root Docker image). Enforced strict CQRS data access split (read-only IApplicationDbContext for Queries, IUnitOfWork for Commands + post-commit domain event queueing) verified by Architecture Tests, adopted Central Package Management (Directory.Packages.props) with zero transitive vulnerabilities, purified Domain layer to 0 NuGet packages, and expanded automated test suite to 105 passing tests.</PackageReleaseNotes>
+    <Version>1.11.0</Version>
+    <PackageReleaseNotes>v1.11.0 Modular Template Parameters &amp; Multi-Database Support: Added 8 interactive CLI and Visual Studio / Rider New Project wizard parameters: --database (sqlserver, postgresql, sqlite), --use-webui, --include-sample (blank-slate project option), --use-messaging (with automatic NullEventBus fallback), --use-hangfire, --use-otel, --include-docker, and --include-tests. Aligned MassTransit on v8.5.13 (Apache-2.0 Open Source) with zero transitive vulnerabilities and 106 passing automated tests.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>

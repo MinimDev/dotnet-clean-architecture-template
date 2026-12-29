@@ -7,7 +7,7 @@
     },
     "IncludeDocker": {
       "longName": "include-docker",
-      "shortName": "d"
+      "shortName": "dk"
     },
     "IncludeTests": {
       "longName": "include-tests",

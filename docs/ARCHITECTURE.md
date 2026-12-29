@@ -323,9 +323,10 @@ The solution includes a 4-layer automated test suite (**105 tests total**) utili
 
 ---
 
-## 9. NuGet Template Distribution
+## 9. NuGet Template Distribution & Modular Parameters
 
-This repository packages directly as a reusable `dotnet new` template:
-- Configured in [`Minimdev.CleanArchitecture.Template.csproj`](../Minimdev.CleanArchitecture.Template.csproj) and [`.template.config/template.json`](../.template.config/template.json).
-- Parameter replacement automatically renames all occurrences of `CleanArchitecture` with the chosen project name (`dotnet new cleanarch -n <ProjectName>`).
+This repository packages directly as a reusable `dotnet new` template (`Minimdev.CleanArchitecture.Template`):
+- Configured in [`Minimdev.CleanArchitecture.Template.csproj`](../Minimdev.CleanArchitecture.Template.csproj), [`.template.config/template.json`](../.template.config/template.json), [`.template.config/ide.host.json`](../.template.config/ide.host.json), and [`.template.config/dotnetcli.host.json`](../.template.config/dotnetcli.host.json).
+- Supports modular project generation via `--database` (`sqlserver` | `postgresql` | `sqlite`), `--use-webui`, `--include-sample`, `--use-messaging` (with `NullEventBus` fallback in `Infrastructure.Shared`), `--use-hangfire`, `--use-otel`, `--include-docker`, and `--include-tests`.
+- Template-only `<DefineConstants>` in [`Directory.Build.props`](../Directory.Build.props) (`<!--#if (false)-->`) enables building and running all 106 tests directly on the template repository while stripping all `#if` preprocessor directives cleanly when users instantiate a project.
 - Automated publishing script provided at [`publish.ps1`](../publish.ps1), with workflow instructions documented in [`docs/RELEASE_PROCESS.md`](RELEASE_PROCESS.md).

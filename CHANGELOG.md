@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-29
+
+### Added
+- **Modular `dotnet new` & IDE Wizard Parameters**: Added 8 interactive template parameters across `.template.config/template.json`, `ide.host.json` (Visual Studio & Rider checkboxes/dropdown), and `dotnetcli.host.json` (short CLI flags):
+  - `--database` (`-db`): Choose between **`sqlserver`** (default), **`postgresql`** (`Npgsql.EntityFrameworkCore.PostgreSQL` + `Hangfire.PostgreSql` + `postgres:17-alpine` Docker Compose), and **`sqlite`** (`Microsoft.EntityFrameworkCore.Sqlite` + `Hangfire.InMemory` zero-config local DB).
+  - `--use-webui` (`-ui`): Toggle the Blazor Server + MudBlazor frontend (`CleanArchitecture.WebUI`) for pure REST API / microservice backends.
+  - `--include-sample` (`-s`): Toggle the sample `Product` CRUD feature across Domain, Application, Persistence, Messaging, WebAPI, WebUI, and Tests for clean blank-slate projects.
+  - `--use-messaging` (`-msg`): Toggle `CleanArchitecture.Infrastructure.Messaging` (MassTransit), automatically falling back to a new in-process `NullEventBus` when disabled.
+  - `--use-hangfire` (`-hf`): Toggle Hangfire background job infrastructure, dashboard, `JobsController`, and `Permissions.Jobs`.
+  - `--use-otel` (`-otel`): Toggle OpenTelemetry tracing, metrics, and OTLP logging instrumentation across `WebAPI` and `WebUI`.
+  - `--include-docker` (`-dk`): Toggle `Dockerfile`, `docker-compose.yml`, `.dockerignore`, and `.env.example`.
+  - `--include-tests` (`-t`): Toggle Domain Unit, Application Unit, and Integration Test projects.
+- **Development Auto-Schema Bootstrap**: When running in `Development` without pre-generated EF Core migrations (e.g., fresh `postgresql`, `sqlite`, or `--include-sample false` projects), `WebAPI` automatically initializes schema via `EnsureCreatedAsync()` before seeding roles and permissions.
+
+### Changed
+- **Dependency & License Safeguards**: Aligned `MassTransit`, `MassTransit.RabbitMQ`, and `MassTransit.ActiveMQ` on `8.5.13` (`Apache-2.0` Open Source), pinned `Newtonsoft.Json 13.0.4` in transitive security pins, and added Dependabot major-version guards to prevent unintended commercial (`MassTransit v9`) or `.NET 11` upgrades.
+
+### Fixed
+- **Dockerfile Publish Stage Reference**: Fixed `COPY --from=build /app/publish .` stage alias in `Dockerfile`.
+- **Messaging-Hangfire Decoupling**: Removed unused `Hangfire.Core` reference from `CleanArchitecture.Infrastructure.Messaging` and `ProductCreatedConsumer`.
+
 ## [1.10.0] - 2026-12-28
 
 ### Security

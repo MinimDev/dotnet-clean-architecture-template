@@ -8,7 +8,7 @@
 [![Frontend: MudBlazor](https://img.shields.io/badge/Frontend-MudBlazor-7e6fff.svg?style=flat-square&logo=blazor)](https://mudblazor.com/)
 [![ORM: EF Core 10](https://img.shields.io/badge/ORM-EF_Core_10-22c55e.svg?style=flat-square)](https://learn.microsoft.com/ef/core/)
 [![NuGet](https://img.shields.io/nuget/v/Minimdev.CleanArchitecture.Template.svg?style=flat-square&logo=nuget&color=004880)](https://www.nuget.org/packages/Minimdev.CleanArchitecture.Template)
-[![Tests: 100% Passing](https://img.shields.io/badge/Tests-105%2F105_Passing-brightgreen.svg?style=flat-square)](https://github.com/MinimDev/dotnet-clean-architecture-template/tree/main/tests)
+[![Tests: 100% Passing](https://img.shields.io/badge/Tests-106%2F106_Passing-brightgreen.svg?style=flat-square)](https://github.com/MinimDev/dotnet-clean-architecture-template/tree/main/tests)
 
 ---
 
@@ -20,15 +20,39 @@ Create a fully scaffolded, production-grade enterprise solution with a single CL
 # 1. Install template from NuGet
 dotnet new install Minimdev.CleanArchitecture.Template
 
-# 2. Scaffold your new enterprise solution
+# 2. Scaffold your new enterprise solution (Full-Stack SQL Server default)
 dotnet new cleanarch -n MyCompany.OrderService -o MyCompany.OrderService
+
+# Or customize features & database on the fly:
+# Example A: Lightweight REST API with PostgreSQL (no Blazor WebUI, no sample Product)
+dotnet new cleanarch -n MyCompany.OrderApi --database postgresql --use-webui false --include-sample false
+
+# Example B: Zero-config local SQLite starter without external brokers
+dotnet new cleanarch -n MyCompany.QuickApp --database sqlite --use-messaging false
 
 # 3. Enter project and run
 cd MyCompany.OrderService
 dotnet build
 ```
 
-> **Prefer Visual Studio?** Open Visual Studio 2022/2026 ➔ **Create New Project** ➔ Search for **"Clean Architecture Solution"** ➔ Click **Create**. All namespaces and project references rename automatically!
+> **Prefer Visual Studio or Rider?** Open Visual Studio 2022/2026 or JetBrains Rider ➔ **Create New Project** ➔ Search for **"Clean Architecture Solution"** ➔ Choose your **Database Provider** and toggle optional modules via interactive checkboxes ➔ Click **Create**!
+
+---
+
+## 🧩 Template Parameters (`dotnet new cleanarch`)
+
+Tailor every new project to its exact architectural footprint — unused projects, NuGet packages, permissions, and configuration blocks are cleanly stripped at scaffold time with zero dead code:
+
+| CLI Flag | Short | Type | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--database` | `-db` | `sqlserver` \| `postgresql` \| `sqlite` | `sqlserver` | Database provider for EF Core Persistence, Identity, Hangfire storage, and Docker Compose. |
+| `--use-webui` | `-ui` | `bool` | `true` | Include the Blazor Server + MudBlazor interactive frontend (`CleanArchitecture.WebUI`). |
+| `--include-sample` | `-s` | `bool` | `true` | Include the sample `Product` entity, CQRS handlers, REST controller, Blazor pages, and tests. Set `false` for a clean blank-slate project. |
+| `--use-messaging` | `-msg` | `bool` | `true` | Include `CleanArchitecture.Infrastructure.Messaging` (MassTransit v8 Apache-2.0); falls back to in-process `NullEventBus` when `false`. |
+| `--use-hangfire` | `-hf` | `bool` | `true` | Include Hangfire background jobs server, dashboard, `JobsController`, and `Permissions.Jobs`. |
+| `--use-otel` | `-otel` | `bool` | `true` | Include OpenTelemetry tracing, metrics, and OTLP logging instrumentation. |
+| `--include-docker` | `-dk` | `bool` | `true` | Include `Dockerfile`, `docker-compose.yml`, `.dockerignore`, and `.env.example`. |
+| `--include-tests` | `-t` | `bool` | `true` | Include Domain Unit, Application Unit (Architecture), and Integration Test projects. |
 
 ---
 
@@ -36,10 +60,11 @@ dotnet build
 
 Most Clean Architecture templates offer bare-bones skeletons with legacy reflection and mock implementations. **Minimdev Clean Architecture** is built from the ground up to be an **enterprise workhorse** that you can immediately take to production:
 
-| Feature | Minimdev Clean Architecture v1.10.0 | Traditional Templates |
+| Feature | Minimdev Clean Architecture v1.11.0 | Traditional Templates |
 |---|---|---|
+| **Modular Scaffolding** | 🧩 **8 Interactive Parameters** (`sqlserver` / `postgresql` / `sqlite`, optional WebUI, Messaging, Hangfire, OTel, Sample, Docker, Tests) | ❌ Rigid all-or-nothing monolith |
 | **CQRS Dispatcher** | 🚀 **Source-Generated `Mediator`** (Compile-time, zero reflection, `ValueTask` zero-allocation, Native AOT ready) | 🐢 Reflection-heavy `MediatR` |
-| **Licensing** | 🛡️ **100% Free & Open Source (MIT)** — Zero royalty, no commercial license friction | ⚠️ MediatR v13+ dual-license / commercial keys |
+| **Licensing** | 🛡️ **100% Free & Open Source (MIT / Apache-2.0)** — Pinned to OSS MassTransit v8 & MIT Mediator, zero commercial license traps | ⚠️ MediatR v13+ / MassTransit v9+ commercial license requirements |
 | **Pure Domain Layer** | 💎 **Zero External Package Dependencies** (`CleanArchitecture.Domain` has 0 NuGet packages) | ❌ Tied to 3rd-party `INotification` packages |
 | **CQRS Data Access** | 🧭 **Strict Read/Write Split** (`IUnitOfWork` for Commands, read-only `IApplicationDbContext` for Queries — enforced by Architecture Tests) | ⚠️ Mixed DbContext & Repository calls without guardrails |
 | **Production Security** | 🔒 **Hardened Defaults** (Startup JWT secret validation, per-IP rate limiting + lockout, user-scoped idempotency with SHA-256 payload hash, non-root Docker) | ❌ Hardcoded dev secrets & global rate limiters |
@@ -49,7 +74,7 @@ Most Clean Architecture templates offer bare-bones skeletons with legacy reflect
 | **Interactive UI** | 🎨 **Modern MudBlazor Server** with Spotlight Command Palette (`Ctrl + K`), 6 theme presets, & breadcrumbs | ❌ Static Razor pages or no frontend |
 | **API Documentation** | 📄 **100% Offline Scalar OpenAPI UI** (`scalar.min.js` bundled locally for air-gapped intranets) | ❌ Swagger dependent on public CDN assets |
 | **Package Governance** | 📦 **Central Package Management** (`Directory.Packages.props` with transitive security pinning & CI vuln audit) | ⚠️ Scattered package versions across `.csproj` files |
-| **Testing Pyramid** | 🧪 **105 Automated Tests** (Domain + Application Unit + Architecture + SQLite In-Memory Integration Tests) | ⚠️ Few or broken test suites |
+| **Testing Pyramid** | 🧪 **106 Automated Tests** (Domain + Application Unit + Architecture + SQLite In-Memory Integration Tests) | ⚠️ Few or broken test suites |
 
 ---
 
@@ -112,7 +137,7 @@ YourProject/
 │       └── YourProject.WebUI/                         # 🎨 Blazor Server: MudBlazor UI, Command Palette (Ctrl+K), PBAC Matrix, Themes
 ├── tests/
 │   ├── YourProject.Domain.UnitTests/                  # Domain invariant & business rule unit tests (12 tests)
-│   ├── YourProject.Application.UnitTests/             # CQRS handler, pipeline & Architecture convention tests (37 tests)
+│   ├── YourProject.Application.UnitTests/             # CQRS handler, pipeline & Architecture convention tests (38 tests)
 │   └── YourProject.Application.IntegrationTests/      # End-to-end API, security & SQLite In-Memory tests (56 tests)
 ├── Directory.Build.props                              # Shared MSBuild target framework & compiler properties
 ├── Directory.Packages.props                           # Central Package Management (CPM) & transitive security pins
