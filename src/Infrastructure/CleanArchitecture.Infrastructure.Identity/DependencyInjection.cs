@@ -25,7 +25,13 @@ public static class DependencyInjection
     {
         // Register IdentityDbContext
         services.AddDbContext<IdentityDbContext>(options =>
+#if (UseSqlServer)
             options.UseSqlServer(configuration.GetConnectionString("IdentityConnection")));
+#elif (UsePostgreSql)
+            options.UseNpgsql(configuration.GetConnectionString("IdentityConnection")));
+#else
+            options.UseSqlite(configuration.GetConnectionString("IdentityConnection")));
+#endif
 
         // Validate JWT secret before configuring authentication
         var jwtSettings = configuration.GetSection("Jwt");

@@ -32,17 +32,24 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureServices(services =>
         {
-            // ── Remove previous DbContext and SqlServer registrations ──
+            // ── Remove previous DbContext and database provider registrations ──
+            static bool IsEfProviderAssembly(string? assemblyName) =>
+                assemblyName is not null && (
+                    assemblyName.StartsWith("Microsoft.EntityFrameworkCore.SqlServer", StringComparison.Ordinal) ||
+                    assemblyName.StartsWith("Npgsql.EntityFrameworkCore.PostgreSQL", StringComparison.Ordinal) ||
+                    assemblyName.StartsWith("Microsoft.EntityFrameworkCore.Sqlite", StringComparison.Ordinal));
+
+            static bool IsProviderDescriptor(ServiceDescriptor d) =>
+                IsEfProviderAssembly(d.ServiceType.Assembly.GetName().Name) ||
+                IsEfProviderAssembly(d.ImplementationType?.Assembly.GetName().Name);
+
             var descriptorsToRemove = services.Where(d =>
                 d.ServiceType == typeof(DbContextOptions<ApplicationDbContext>) ||
                 d.ServiceType == typeof(DbContextOptions<IdentityDbContext>) ||
                 d.ServiceType == typeof(ApplicationDbContext) ||
                 d.ServiceType == typeof(IdentityDbContext) ||
                 d.ServiceType.FullName?.Contains("DbContextOptions") == true ||
-                d.ServiceType.FullName?.Contains("SqlServer") == true ||
-                d.ImplementationType?.FullName?.Contains("SqlServer") == true ||
-                d.ServiceType.Assembly.GetName().Name?.Contains("SqlServer") == true ||
-                d.ImplementationType?.Assembly.GetName().Name?.Contains("SqlServer") == true
+                IsProviderDescriptor(d)
             ).ToList();
 
             foreach (var d in descriptorsToRemove)

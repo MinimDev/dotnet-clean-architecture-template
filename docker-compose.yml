@@ -1,5 +1,6 @@
 # ⚠️ DEVELOPMENT ONLY — Copy `.env.example` to `.env` and set strong secrets before running.
 services:
+#+#if (UseSqlServer)
   # SQL Server Database
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -16,6 +17,24 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+#+#elseif (UsePostgreSql)
+  # PostgreSQL Database
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-YourStrong@Password123}
+      - POSTGRES_DB=CleanArchitectureDb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+#+#endif
 
   # WebAPI
   webapi:
@@ -28,10 +47,21 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
       - ASPNETCORE_URLS=http://+:8080;https://+:8081
+#+#if (UseSqlServer)
       - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=CleanArchitectureDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong@Password123};TrustServerCertificate=True;MultipleActiveResultSets=true
       - ConnectionStrings__IdentityConnection=Server=sqlserver;Database=CleanArchitectureIdentityDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong@Password123};TrustServerCertificate=True;MultipleActiveResultSets=true
 #+#if (UseHangfire)
       - ConnectionStrings__HangfireConnection=Server=sqlserver;Database=CleanArchitectureHangfireDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong@Password123};TrustServerCertificate=True;MultipleActiveResultSets=true
+#+#endif
+#+#elseif (UsePostgreSql)
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=CleanArchitectureDb;Username=postgres;Password=${POSTGRES_PASSWORD:-YourStrong@Password123}
+      - ConnectionStrings__IdentityConnection=Host=postgres;Port=5432;Database=CleanArchitectureIdentityDb;Username=postgres;Password=${POSTGRES_PASSWORD:-YourStrong@Password123}
+#+#if (UseHangfire)
+      - ConnectionStrings__HangfireConnection=Host=postgres;Port=5432;Database=CleanArchitectureHangfireDb;Username=postgres;Password=${POSTGRES_PASSWORD:-YourStrong@Password123}
+#+#endif
+#+#else
+      - ConnectionStrings__DefaultConnection=Data Source=/app/data/CleanArchitecture.db
+      - ConnectionStrings__IdentityConnection=Data Source=/app/data/CleanArchitectureIdentity.db
 #+#endif
       - Jwt__Secret=${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
       - Jwt__Issuer=CleanArchitecture.WebAPI
@@ -40,12 +70,27 @@ services:
       - Jwt__RefreshTokenExpiryDays=7
       - Seed__Admin__Email=${SEED_ADMIN_EMAIL:-}
       - Seed__Admin__Password=${SEED_ADMIN_PASSWORD:-}
+#+#if (UseSqlServer)
     depends_on:
       sqlserver:
         condition: service_healthy
+#+#elseif (UsePostgreSql)
+    depends_on:
+      postgres:
+        condition: service_healthy
+#+#else
+    volumes:
+      - sqlite-data:/app/data
+#+#endif
 
 volumes:
+#+#if (UseSqlServer)
   sqlserver-data:
+#+#elseif (UsePostgreSql)
+  postgres-data:
+#+#else
+  sqlite-data:
+#+#endif
 
 #+#if (UseMessaging)
 # ─── Optional: Message Brokers (MassTransit) ──────────────────────────────────

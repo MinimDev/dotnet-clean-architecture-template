@@ -21,10 +21,22 @@ public static class DependencyInjection
         {
             var interceptor = sp.GetRequiredService<AuditableEntityInterceptor>();
 
+#if (UseSqlServer)
             options.UseSqlServer(
                 configuration.GetConnectionString("DefaultConnection"),
                 b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)
             );
+#elif (UsePostgreSql)
+            options.UseNpgsql(
+                configuration.GetConnectionString("DefaultConnection"),
+                b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)
+            );
+#else
+            options.UseSqlite(
+                configuration.GetConnectionString("DefaultConnection"),
+                b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)
+            );
+#endif
 
             options.AddInterceptors(interceptor);
         });

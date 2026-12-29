@@ -23,9 +23,9 @@ using OpenTelemetry.Exporter;
 using System.Threading.RateLimiting;
 #if (UseHangfire)
 using Hangfire;
-using Hangfire.SqlServer;
 #endif
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using CleanArchitecture.WebAPI.Infrastructure;
@@ -332,6 +332,21 @@ try
     if (!app.Environment.IsEnvironment("Testing"))
     {
         using var scope = app.Services.CreateScope();
+        if (app.Environment.IsDevelopment())
+        {
+            var appDb = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            if (!appDb.Database.GetMigrations().Any())
+            {
+                await appDb.Database.EnsureCreatedAsync();
+            }
+
+            var identityDb = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+            if (!identityDb.Database.GetMigrations().Any())
+            {
+                await identityDb.Database.EnsureCreatedAsync();
+            }
+        }
+
         var seeder = scope.ServiceProvider.GetRequiredService<CleanArchitecture.Infrastructure.Identity.Services.IdentityDatabaseSeeder>();
         await seeder.SeedAsync();
 

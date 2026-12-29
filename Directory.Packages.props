@@ -16,11 +16,20 @@
 
   <!-- Entity Framework Core & Data Access -->
   <ItemGroup>
+    <!--#if (UseSqlServer)-->
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!--#endif-->
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+    <!--#if (UseSqlite || IncludeTests)-->
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <!--#endif-->
+    <!--#if (UseSqlServer)-->
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <!--#endif-->
+    <!--#if (UsePostgreSql)-->
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!--#endif-->
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
@@ -40,7 +49,15 @@
     <!--#if (UseHangfire)-->
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
     <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
+    <!--#if (UseSqlServer)-->
     <PackageVersion Include="Hangfire.SqlServer" Version="1.8.25" />
+    <!--#endif-->
+    <!--#if (UsePostgreSql)-->
+    <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
+    <!--#endif-->
+    <!--#if (UseSqlite)-->
+    <PackageVersion Include="Hangfire.InMemory" Version="1.0.0" />
+    <!--#endif-->
     <!--#endif-->
     <!--#if (UseMessaging)-->
     <!-- Stay on MassTransit v8.x (Apache-2.0 Open Source); v9+ requires a paid commercial license -->

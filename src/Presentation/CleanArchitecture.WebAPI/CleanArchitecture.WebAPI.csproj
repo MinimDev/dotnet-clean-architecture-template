@@ -6,14 +6,22 @@
     <PackageReference Include="FluentValidation" />
     <!--#if (UseHangfire)-->
     <PackageReference Include="Hangfire.AspNetCore" />
+    <!--#if (UseSqlServer)-->
     <PackageReference Include="Hangfire.SqlServer" />
+    <!--#elseif (UsePostgreSql)-->
+    <PackageReference Include="Hangfire.PostgreSql" />
+    <!--#else-->
+    <PackageReference Include="Hangfire.InMemory" />
+    <!--#endif-->
     <!--#endif-->
     <PackageReference Include="Mediator.Abstractions" />
     <PackageReference Include="Mediator.SourceGenerator">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <!--#if (UseSqlServer)-->
     <PackageReference Include="Microsoft.Data.SqlClient" />
+    <!--#endif-->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>

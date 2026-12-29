@@ -32,6 +32,10 @@
     "IncludeSample": {
       "longName": "include-sample",
       "shortName": "s"
+    },
+    "Database": {
+      "longName": "database",
+      "shortName": "db"
     }
   }
 }

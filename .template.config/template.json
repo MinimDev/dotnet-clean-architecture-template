@@ -95,6 +95,13 @@
             "tests/CleanArchitecture.Application.UnitTests/Features/Products/**",
             "tests/CleanArchitecture.Application.IntegrationTests/ProductsControllerTests.cs"
           ]
+        },
+        {
+          "condition": "(!UseSqlServer)",
+          "exclude": [
+            "src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/Migrations/**",
+            "src/Infrastructure/CleanArchitecture.Infrastructure.Identity/Migrations/**"
+          ]
         }
       ]
     }
@@ -154,6 +161,42 @@
       "defaultValue": "true",
       "displayName": "Include Sample Product Feature",
       "description": "Include the sample Product entity, CQRS commands/queries, REST controller, Blazor pages, and Product tests."
+    },
+    "Database": {
+      "type": "parameter",
+      "datatype": "choice",
+      "choices": [
+        {
+          "choice": "sqlserver",
+          "displayName": "SQL Server",
+          "description": "Microsoft SQL Server (EF Core SqlServer + Hangfire.SqlServer)"
+        },
+        {
+          "choice": "postgresql",
+          "displayName": "PostgreSQL",
+          "description": "PostgreSQL (Npgsql.EntityFrameworkCore.PostgreSQL + Hangfire.PostgreSql)"
+        },
+        {
+          "choice": "sqlite",
+          "displayName": "SQLite",
+          "description": "SQLite local file database (EF Core Sqlite + Hangfire.InMemory)"
+        }
+      ],
+      "defaultValue": "sqlserver",
+      "displayName": "Database Provider",
+      "description": "Database provider for EF Core Persistence, Identity, and Hangfire."
+    },
+    "UseSqlServer": {
+      "type": "computed",
+      "value": "(Database == \"sqlserver\")"
+    },
+    "UsePostgreSql": {
+      "type": "computed",
+      "value": "(Database == \"postgresql\")"
+    },
+    "UseSqlite": {
+      "type": "computed",
+      "value": "(Database == \"sqlite\")"
     }
   },
   "SpecialCustomOperations": {

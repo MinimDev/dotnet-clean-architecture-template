@@ -10,6 +10,13 @@
       "isVisible": false
     },
     {
+      "id": "Database",
+      "name": {
+        "text": "Database Provider"
+      },
+      "isVisible": true
+    },
+    {
       "id": "IncludeDocker",
       "name": {
         "text": "Include Docker & Docker Compose"

@@ -48,7 +48,13 @@ public class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Applicati
         var connectionString = configuration.GetConnectionString("DefaultConnection")
                                ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found in appsettings.");
 
+#if (UseSqlServer)
         builder.UseSqlServer(connectionString);
+#elif (UsePostgreSql)
+        builder.UseNpgsql(connectionString);
+#else
+        builder.UseSqlite(connectionString);
+#endif
 
         return new ApplicationDbContext(builder.Options);
     }

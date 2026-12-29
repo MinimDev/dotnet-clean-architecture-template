@@ -45,7 +45,13 @@ public class IdentityDbContextFactory : IDesignTimeDbContextFactory<IdentityDbCo
         var connectionString = configuration.GetConnectionString("IdentityConnection")
                                ?? throw new InvalidOperationException("Connection string 'IdentityConnection' not found in appsettings.");
 
+#if (UseSqlServer)
         builder.UseSqlServer(connectionString);
+#elif (UsePostgreSql)
+        builder.UseNpgsql(connectionString);
+#else
+        builder.UseSqlite(connectionString);
+#endif
 
         return new IdentityDbContext(builder.Options);
     }
