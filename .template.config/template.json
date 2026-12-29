@@ -90,6 +90,13 @@
       "defaultValue": "true",
       "displayName": "Include Blazor WebUI",
       "description": "Include the Blazor Server + MudBlazor frontend project (CleanArchitecture.WebUI)."
+    },
+    "UseOpenTelemetry": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "Include OpenTelemetry",
+      "description": "Include OpenTelemetry tracing, metrics, and OTLP logging instrumentation."
     }
   },
   "SpecialCustomOperations": {

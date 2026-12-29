@@ -29,6 +29,13 @@
         "text": "Include Blazor Server + MudBlazor WebUI"
       },
       "isVisible": true
+    },
+    {
+      "id": "UseOpenTelemetry",
+      "name": {
+        "text": "Include OpenTelemetry (Tracing, Metrics & Logs)"
+      },
+      "isVisible": true
     }
   ],
   "createInPlace": true

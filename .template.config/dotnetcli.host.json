@@ -16,6 +16,10 @@
     "UseWebUI": {
       "longName": "use-webui",
       "shortName": "ui"
+    },
+    "UseOpenTelemetry": {
+      "longName": "use-otel",
+      "shortName": "otel"
     }
   }
 }

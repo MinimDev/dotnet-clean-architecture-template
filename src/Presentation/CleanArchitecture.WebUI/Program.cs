@@ -3,14 +3,17 @@ using CleanArchitecture.WebUI.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using MudBlazor;
 using MudBlazor.Services;
+#if (UseOpenTelemetry)
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+#endif
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
+#if (UseOpenTelemetry)
 // Configure OpenTelemetry Logging, Tracing, Metrics
 
 #region OpenTelemetry
@@ -73,6 +76,7 @@ builder.Services.AddOpenTelemetry()
     });
 
 #endregion
+#endif
 
 // Add MudBlazor services with premium snackbar configuration
 builder.Services.AddMudServices(config =>

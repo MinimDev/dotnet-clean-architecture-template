@@ -11,11 +11,13 @@ using CleanArchitecture.WebAPI.Middleware;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.RateLimiting;
+#if (UseOpenTelemetry)
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Exporter;
+#endif
 using System.Threading.RateLimiting;
 using Hangfire;
 using Hangfire.SqlServer;
@@ -29,6 +31,7 @@ using CleanArchitecture.WebAPI.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
+#if (UseOpenTelemetry)
 // Configure OpenTelemetry Logging, Tracing, Metrics
 #region OpenTelemetry
 builder.Logging.ClearProviders();
@@ -76,6 +79,7 @@ builder.Services.AddOpenTelemetry()
             });
     });
 #endregion
+#endif
 
 // Add services to the container
 builder.Services.AddControllers();

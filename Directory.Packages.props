@@ -54,11 +54,13 @@
     <!--#if (UseWebUI)-->
     <PackageVersion Include="MudBlazor" Version="9.17.0" />
     <!--#endif-->
+    <!--#if (UseOpenTelemetry)-->
     <PackageVersion Include="OpenTelemetry.Exporter.Console" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
+    <!--#endif-->
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
 
