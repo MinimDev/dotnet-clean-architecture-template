@@ -20,7 +20,7 @@
 | **M4** | `--use-messaging` (`-msg`) parameter to toggle `CleanArchitecture.Infrastructure.Messaging` (MassTransit) with in-process `NullEventBus` fallback | ✅ Completed | `4def187` |
 | **M5** | `--use-hangfire` (`-hf`) parameter to toggle Hangfire server, dashboard, `JobsController`, `Permissions.Jobs`, & transitive `Newtonsoft.Json 13.0.4` security pin | ✅ Completed | `46f84fe` |
 | **M6** | `--include-sample` (`-s`) parameter for clean *blank-slate* projects (strips sample `Product` vertical slice while preserving passing `CoreEntityTests` & integration tests) | ✅ Completed | `eb2e64b` |
-| **M7** | `--database` (`-db`: `sqlserver` \| `postgresql` \| `sqlite`) across EF Core, Identity, Design-Time Factories, Hangfire Storage, Docker Compose, & Dev Auto-Schema | ✅ Completed | `45266d9` |
+| **M7** | `--database` (`-db`: `sqlserver` \| `postgresql` \| `sqlite`) across EF Core, Identity, Design-Time Factories, Hangfire Storage, & Docker Compose | ✅ Completed | `45266d9` |
 | **M8** | 3-Way Extreme Combination Matrix Verification, `README.md` / `CHANGELOG.md` / `ARCHITECTURE.md` update, and package bump to `1.11.0` | ✅ Completed | `8e31152` |
 
 ### B. Companion Desktop Scaffolder (`minimdev-clean-architecture-scaffolder` — ArchStudio)
@@ -131,7 +131,6 @@ Agar C# compiler mengenali seluruh blok `#if (...)` saat kita membangun `CleanAr
 ### M7 — Parameter `--database` (`sqlserver` | `postgresql` | `sqlite`) (`45266d9`)
 - Menambahkan dukungan `Npgsql.EntityFrameworkCore.PostgreSQL` (`10.0.4`), `Hangfire.PostgreSql` (`1.21.1`), dan `Hangfire.InMemory` (`1.0.0`) di [`Directory.Packages.props`](../../Directory.Packages.props).
 - Menyesuaikan [`Persistence/DependencyInjection.cs`](../../src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/DependencyInjection.cs), [`ApplicationDbContextFactory.cs`](../../src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/ApplicationDbContextFactory.cs), [`Identity/DependencyInjection.cs`](../../src/Infrastructure/CleanArchitecture.Infrastructure.Identity/DependencyInjection.cs), [`IdentityDbContextFactory.cs`](../../src/Infrastructure/CleanArchitecture.Infrastructure.Identity/IdentityDbContextFactory.cs), dan [`HangfireSetupExtensions.cs`](../../src/Presentation/CleanArchitecture.WebAPI/Infrastructure/HangfireSetupExtensions.cs).
-- Menambahkan auto-schema bootstrap (`EnsureCreatedAsync()`) di `Development` pada [`WebAPI/Program.cs`](../../src/Presentation/CleanArchitecture.WebAPI/Program.cs) apabila belum ada EF Core migrations (`!db.Database.GetMigrations().Any()`).
 - Memperbarui [`CustomWebApplicationFactory.cs`](../../tests/CleanArchitecture.Application.IntegrationTests/CustomWebApplicationFactory.cs) agar memfilter descriptor berdasarkan nama assembly provider EF Core (`Microsoft.EntityFrameworkCore.SqlServer`, `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Sqlite`) tanpa menyentuh service aplikasi.
 - Menyesuaikan `appsettings.json`, `appsettings.Development.json`, [`docker-compose.yml`](../../docker-compose.yml), dan [`.env.example`](../../.env.example) untuk ketiga database.
 

@@ -213,7 +213,7 @@ YourProject/
 * [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 * Database engine matching your `--database` choice: **SQL Server** *(default)*, **PostgreSQL**, or **SQLite** *(zero setup)*
 * Visual Studio 2022/2026, VS Code, or JetBrains Rider
-* EF Core CLI tool *(optional, for manual CLI migrations)*: `dotnet tool install --global dotnet-ef`
+* EF Core CLI tool: `dotnet tool install --global dotnet-ef`
 
 ### Step 1: Configure Connection Strings
 Update your connection strings in `src/Presentation/YourProject.WebAPI/appsettings.Development.json` (used when running locally in `Development`) and `appsettings.json` (used as base/Production template):
@@ -223,9 +223,6 @@ Update your connection strings in `src/Presentation/YourProject.WebAPI/appsettin
   "ConnectionStrings": {
     "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=YourProjectDb_Dev;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true",
     "IdentityConnection": "Server=localhost\\SQLEXPRESS;Database=YourProjectIdentityDb_Dev;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
-  },
-  "Database": {
-    "AutoMigrate": true
   }
 }
 ```
@@ -234,35 +231,29 @@ Update your connection strings in `src/Presentation/YourProject.WebAPI/appsettin
 * **PostgreSQL (`--database postgresql`):** `"Host=localhost;Port=5432;Database=YourProjectDb_Dev;Username=postgres;Password=postgres"`
 * **SQLite (`--database sqlite`):** `"Data Source=YourProject_Dev.db"`
 
-### Step 2: Database Migrations & Updating Databases
+### Step 2: Initialize Migrations & Update Databases
 
 This solution isolates business data and security credentials into **two separate `DbContext`s** (and two separate databases by default):
 
 1. **`ApplicationDbContext`** (`DefaultConnection`, project `YourProject.Infrastructure.Persistence`) — Business entities (e.g., `Products`), `AuditLogs`, `AppSettings`, `Notifications`.
 2. **`IdentityDbContext`** (`IdentityConnection`, project `YourProject.Infrastructure.Identity`) — `AspNetUsers`, `AspNetRoles`, `RolePermissions`, `RefreshTokens`.
 
-#### A. Automatic Startup Migration in `Development` (`Database:AutoMigrate`)
-In `appsettings.Development.json`, `"Database": { "AutoMigrate": true }` is enabled by default (and set to `false` in `appsettings.json` for Production least-privilege safety). When you press **F5** or run `dotnet run` in `Development`:
-* If compiled EF Core migrations exist for a `DbContext`, `WebAPI` automatically executes `Database.MigrateAsync()` on **both** `ApplicationDbContext` and `IdentityDbContext` before seeding roles and demo users.
-* If no migrations exist yet (for example, right after scaffolding with `--database postgresql`, `--database sqlite`, or `--include-sample false`), `WebAPI` initializes the schema via `Database.EnsureCreatedAsync()`.
+#### A. Initialize Migrations (`InitApplicationDbContext` & `InitIdentity`)
 
-> **Important Tip for `--database postgresql`, `--database sqlite`, or `--include-sample false`:**  
-> Pre-generated SQL Server migrations are excluded in those modes so you can generate clean native migrations for your chosen database and entities. Generate your initial migrations (**Section B** below) *before* running the app, or drop the temporary local dev `.db`/database once (`dotnet ef database drop`) before switching from `EnsureCreated` to `Migrate`.
-
-#### B. Creating a New Migration (After Adding or Modifying Entities / Using ArchStudio)
-
-Whenever you add or modify an entity (manually or via **MinimDev ArchStudio**), create a new migration:
+* **Default SQL Server (`--database sqlserver` with `--include-sample true`):** Initial migrations for both `ApplicationDbContext` and `IdentityDbContext` are already included — you can proceed directly to **Section B (`database update`)** (only run `migrations add` when adding new entities).
+* **Custom Database (`--database postgresql` or `--database sqlite`):** Pre-generated SQL Server migrations are excluded, so you **must** initialize migrations for **both** `ApplicationDbContext` and `IdentityDbContext` first before updating the database.
+* **Blank-Slate SQL Server (`--database sqlserver --include-sample false`):** `IdentityDbContext` migrations are already included, so initialize `InitApplicationDbContext` first before updating both databases.
 
 **Option 1 — Using `.NET CLI` (from Solution Root):**
 ```bash
-# 1. Create migration for ApplicationDbContext (business entities, audit, settings, notifications)
-dotnet ef migrations add AddCustomerEntity \
+# 1. Initialize / add migration for ApplicationDbContext
+dotnet ef migrations add InitApplicationDbContext \
   --project "src/Infrastructure/YourProject.Infrastructure.Persistence" \
   --startup-project "src/Presentation/YourProject.WebAPI" \
   --context ApplicationDbContext
 
-# 2. (Only if you modified Identity models or initialized PostgreSQL/SQLite) Create migration for IdentityDbContext
-dotnet ef migrations add InitialIdentity \
+# 2. Initialize migration for IdentityDbContext (required for PostgreSQL / SQLite)
+dotnet ef migrations add InitIdentity \
   --project "src/Infrastructure/YourProject.Infrastructure.Identity" \
   --startup-project "src/Presentation/YourProject.WebAPI" \
   --context IdentityDbContext
@@ -274,20 +265,20 @@ dotnet ef migrations add InitialIdentity \
 ```powershell
 # 1. For ApplicationDbContext: set PMC "Default project" dropdown to:
 #    src\Infrastructure\YourProject.Infrastructure.Persistence
-Add-Migration AddCustomerEntity -Context ApplicationDbContext
+Add-Migration InitApplicationDbContext -Context ApplicationDbContext
 
-# 2. For IdentityDbContext (when needed): set PMC "Default project" dropdown to:
+# 2. For IdentityDbContext (required for PostgreSQL / SQLite): set PMC "Default project" dropdown to:
 #    src\Infrastructure\YourProject.Infrastructure.Identity
-Add-Migration InitialIdentity -Context IdentityDbContext
+Add-Migration InitIdentity -Context IdentityDbContext
 ```
 
-#### C. Applying Migrations (`Update-Database` / `dotnet ef database update`)
+#### B. Apply Migrations (`dotnet ef database update` / `Update-Database`)
 
-Because there are **two `DbContext`s**, manual database updates must be executed for **both** `ApplicationDbContext` and `IdentityDbContext`:
+Before launching the application, apply migrations to **both** `ApplicationDbContext` and `IdentityDbContext` (so both business tables and Identity `AspNetRoles`/`AspNetUsers` tables exist prior to startup seeding):
 
 **Option 1 — Using `.NET CLI` (from Solution Root):**
 ```bash
-# 1. Update Application Database (Products, AuditLogs, AppSettings, Notifications)
+# 1. Update Application Database (Business Entities, AuditLogs, AppSettings, Notifications)
 dotnet ef database update \
   --project "src/Infrastructure/YourProject.Infrastructure.Persistence" \
   --startup-project "src/Presentation/YourProject.WebAPI" \
@@ -564,7 +555,6 @@ The WebAPI will be reachable at `http://localhost:8080`.
 | Setting / Env Var | Development Default | Production Default | Purpose |
 |---|---|---|---|
 | `Jwt:Secret` (`Jwt__Secret`) | Placeholder in `appsettings.Development.json` | **Required** (`>= 32` bytes, non-placeholder) | Validated at startup by `JwtSecretValidator` |
-| `Database:AutoMigrate` | `true` | `false` *(least-privilege)* | Auto-applies pending `ApplicationDbContext` & `IdentityDbContext` migrations at startup before seeding |
 | `Seed:Admin:Email` & `Seed:Admin:Password` | Seeds demo `admin@localhost` & `member@localhost` | Not seeded unless configured | Prevents default credentials in production (`IdentityDatabaseSeeder`) |
 | `Registration:Enabled` | `true` | `true` *(set `false` for internal apps)* | Controls public `/api/v1/Auth/register` endpoint (`403` when disabled) |
 | `Identity:Lockout:MaxFailedAccessAttempts` | `5` (`15m` duration) | `5` (`15m` duration) | Protects accounts against credential stuffing / brute-force |

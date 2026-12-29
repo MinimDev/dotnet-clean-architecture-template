@@ -289,17 +289,17 @@ The solution cleanly decouples application domain data from security and backgro
 > [!NOTE]
 > Separating Identity and Application databases simplifies enterprise security compliance (e.g. isolating sensitive credential databases from transaction databases across physical servers).
 
-### Multi-Provider Support & Migration Lifecycle (`Database:AutoMigrate`)
+### Multi-Provider Support & Explicit Migration Workflow
 
 1. **Supported Providers (`--database`):**
    - `sqlserver` *(default)*: `Microsoft.EntityFrameworkCore.SqlServer` + pre-generated initial migrations in `Persistence/Migrations` and `Identity/Migrations`.
-   - `postgresql`: `Npgsql.EntityFrameworkCore.PostgreSQL` (SQL Server migrations are excluded at scaffold time so native PostgreSQL migrations can be generated cleanly).
-   - `sqlite`: `Microsoft.EntityFrameworkCore.Sqlite` (local file database, zero external server setup).
+   - `postgresql`: `Npgsql.EntityFrameworkCore.PostgreSQL` (SQL Server migrations are excluded at scaffold time so native PostgreSQL `InitApplicationDbContext` and `InitIdentity` migrations are generated cleanly).
+   - `sqlite`: `Microsoft.EntityFrameworkCore.Sqlite` (local file database; SQL Server migrations are excluded so native SQLite `InitApplicationDbContext` and `InitIdentity` migrations are generated cleanly).
 2. **Design-Time DbContext Factories:**
    - [`ApplicationDbContextFactory`](../src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/ApplicationDbContextFactory.cs) and [`IdentityDbContextFactory`](../src/Infrastructure/CleanArchitecture.Infrastructure.Identity/IdentityDbContextFactory.cs) implement `IDesignTimeDbContextFactory<TContext>`, resolving `WebAPI/appsettings*.json` automatically so `dotnet ef` and Visual Studio Package Manager Console (`Add-Migration` / `Update-Database`) work reliably across Windows, Linux, and macOS without booting the full Kestrel host.
-3. **Startup Migration Gating (`Database:AutoMigrate`):**
-   - **`Development` (`appsettings.Development.json` -> `Database:AutoMigrate = true`):** On startup (prior to `IdentityDatabaseSeeder.SeedAsync()`), `WebAPI` checks `Database.GetMigrations().Any()` for **both** `ApplicationDbContext` and `IdentityDbContext`. If migrations exist, it executes `MigrateAsync()`; otherwise (e.g., fresh `postgresql`, `sqlite`, or `--include-sample false` project before initial migration generation), it falls back to `EnsureCreatedAsync()`.
-   - **`Production` (`appsettings.json` -> `Database:AutoMigrate = false`):** Disabled by default to enforce least-privilege database runtime accounts (migrations should be applied in CI/CD release pipelines via `dotnet ef database update` or EF Core migration bundles for both `ApplicationDbContext` and `IdentityDbContext`).
+3. **Explicit Two-Step Migration Policy (Zero Implicit Startup DDL):**
+   - `WebAPI` deliberately avoids running implicit `Database.MigrateAsync()` or `EnsureCreatedAsync()` at startup so schema evolution stays 100% deterministic under EF Core migrations across all environments.
+   - Before starting a newly scaffolded application, developers initialize migrations (`InitApplicationDbContext` & `InitIdentity` when migrations are not pre-bundled) and run `dotnet ef database update` / `Update-Database` for **both** `ApplicationDbContext` and `IdentityDbContext`.
 
 ---
 

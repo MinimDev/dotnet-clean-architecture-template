@@ -17,7 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `--use-otel` (`-otel`): Toggle OpenTelemetry tracing, metrics, and OTLP logging instrumentation across `WebAPI` and `WebUI`.
   - `--include-docker` (`-dk`): Toggle `Dockerfile`, `docker-compose.yml`, `.dockerignore`, and `.env.example`.
   - `--include-tests` (`-t`): Toggle Domain Unit, Application Unit, and Integration Test projects.
-- **Development Auto-Schema Bootstrap**: When running in `Development` without pre-generated EF Core migrations (e.g., fresh `postgresql`, `sqlite`, or `--include-sample false` projects), `WebAPI` automatically initializes schema via `EnsureCreatedAsync()` before seeding roles and permissions.
 
 ### Changed
 - **Dependency & License Safeguards**: Aligned `MassTransit`, `MassTransit.RabbitMQ`, and `MassTransit.ActiveMQ` on `8.5.13` (`Apache-2.0` Open Source), pinned `Newtonsoft.Json 13.0.4` in transitive security pins, and added Dependabot major-version guards to prevent unintended commercial (`MassTransit v9`) or `.NET 11` upgrades.
