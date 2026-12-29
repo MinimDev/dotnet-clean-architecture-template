@@ -12,6 +12,10 @@
     "IncludeTests": {
       "longName": "include-tests",
       "shortName": "t"
+    },
+    "UseWebUI": {
+      "longName": "use-webui",
+      "shortName": "ui"
     }
   }
 }

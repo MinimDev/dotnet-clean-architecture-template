@@ -53,6 +53,12 @@
           "exclude": [
             "tests/**"
           ]
+        },
+        {
+          "condition": "(!UseWebUI)",
+          "exclude": [
+            "src/Presentation/CleanArchitecture.WebUI/**"
+          ]
         }
       ]
     }
@@ -77,6 +83,13 @@
       "defaultValue": "true",
       "displayName": "Include Test Projects",
       "description": "Include Domain Unit, Application Unit (Architecture), and Integration Test projects."
+    },
+    "UseWebUI": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "Include Blazor WebUI",
+      "description": "Include the Blazor Server + MudBlazor frontend project (CleanArchitecture.WebUI)."
     }
   },
   "SpecialCustomOperations": {
