@@ -37,10 +37,12 @@ public static class Permissions
         public const string Manage = "Permissions.Notifications.Manage";
     }
 
+#if (UseHangfire)
     public static class Jobs
     {
         public const string Manage = "Permissions.Jobs.Manage";
     }
+#endif
 
     /// <summary>
     /// Mengembalikan seluruh permission yang terdaftar dalam sistem
@@ -61,7 +63,9 @@ public static class Permissions
             AppSettings.Edit,
             Notifications.View,
             Notifications.Manage,
-            Jobs.Manage
+#if (UseHangfire)
+            Jobs.Manage,
+#endif
         };
     }
 
@@ -77,7 +81,9 @@ public static class Permissions
             ["Audit Logs"] = new() { AuditLogs.View },
             ["App Settings"] = new() { AppSettings.View, AppSettings.Edit },
             ["Notifications"] = new() { Notifications.View, Notifications.Manage },
-            ["Jobs"] = new() { Jobs.Manage }
+#if (UseHangfire)
+            ["Jobs"] = new() { Jobs.Manage },
+#endif
         };
     }
 }

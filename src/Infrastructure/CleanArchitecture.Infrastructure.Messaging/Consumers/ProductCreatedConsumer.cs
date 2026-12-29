@@ -1,7 +1,6 @@
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Domain.Enums;
 using CleanArchitecture.Domain.Events;
-using Hangfire;
 using MassTransit;
 using Microsoft.Extensions.Logging;
 
@@ -15,16 +14,13 @@ namespace CleanArchitecture.Infrastructure.Messaging.Consumers;
 /// </summary>
 public sealed class ProductCreatedConsumer : IConsumer<ProductCreatedEvent>
 {
-    private readonly IBackgroundJobClient _hangfire;
     private readonly INotificationService _notificationService;
     private readonly ILogger<ProductCreatedConsumer> _logger;
 
     public ProductCreatedConsumer(
-        IBackgroundJobClient hangfire,
         INotificationService notificationService,
         ILogger<ProductCreatedConsumer> logger)
     {
-        _hangfire = hangfire;
         _notificationService = notificationService;
         _logger = logger;
     }

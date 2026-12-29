@@ -43,6 +43,13 @@
         "text": "Include Distributed Messaging (MassTransit)"
       },
       "isVisible": true
+    },
+    {
+      "id": "UseHangfire",
+      "name": {
+        "text": "Include Background Jobs & Scheduler (Hangfire)"
+      },
+      "isVisible": true
     }
   ],
   "createInPlace": true

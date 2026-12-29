@@ -24,7 +24,9 @@ public class PermissionsTests
         all.ShouldContain(Permissions.AppSettings.Edit);
         all.ShouldContain(Permissions.Notifications.View);
         all.ShouldContain(Permissions.Notifications.Manage);
+#if (UseHangfire)
         all.ShouldContain(Permissions.Jobs.Manage);
+#endif
     }
 
     [Fact]
@@ -38,11 +40,15 @@ public class PermissionsTests
         grouped.Keys.ShouldContain("Audit Logs");
         grouped.Keys.ShouldContain("App Settings");
         grouped.Keys.ShouldContain("Notifications");
+#if (UseHangfire)
         grouped.Keys.ShouldContain("Jobs");
+#endif
 
         grouped["Products"].ShouldContain(Permissions.Products.View);
         grouped["Users"].ShouldContain(Permissions.Users.ManagePermissions);
         grouped["Audit Logs"].ShouldContain(Permissions.AuditLogs.View);
+#if (UseHangfire)
         grouped["Jobs"].ShouldContain(Permissions.Jobs.Manage);
+#endif
     }
 }

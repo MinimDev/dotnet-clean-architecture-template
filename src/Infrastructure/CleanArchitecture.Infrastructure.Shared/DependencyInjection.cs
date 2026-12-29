@@ -22,8 +22,10 @@ public static class DependencyInjection
         // Email Service
         services.AddTransient<IEmailService, SmtpEmailService>();
 
+#if (UseHangfire)
         // Background Jobs
         services.AddTransient<CleanArchitecture.Application.Common.Interfaces.Jobs.IExampleJob, CleanArchitecture.Infrastructure.Shared.Jobs.ExampleJob>();
+#endif
 
         // Idempotency Service
         // Menggunakan IMemoryCache (single-instance). Untuk multi-instance/cluster,

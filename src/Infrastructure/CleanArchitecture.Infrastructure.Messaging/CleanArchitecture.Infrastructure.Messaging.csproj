@@ -14,11 +14,6 @@
     <PackageReference Include="MassTransit.RabbitMQ" />
     <PackageReference Include="MassTransit.ActiveMQ" />
     <PackageReference Include="Newtonsoft.Json" />
-    <!--
-      Hangfire.Core diperlukan agar ProductCreatedConsumer bisa inject IBackgroundJobClient
-      untuk handoff ke Hangfire dari dalam consumer.
-    -->
-    <PackageReference Include="Hangfire.Core" />
   </ItemGroup>
 
 </Project>

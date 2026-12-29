@@ -24,6 +24,10 @@
     "UseMessaging": {
       "longName": "use-messaging",
       "shortName": "msg"
+    },
+    "UseHangfire": {
+      "longName": "use-hangfire",
+      "shortName": "hf"
     }
   }
 }

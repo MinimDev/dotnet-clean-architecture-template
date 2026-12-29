@@ -369,9 +369,11 @@
         if (TokenProvider.Roles.Contains("Admin"))
         {
             var apiBase = Configuration["ApiBaseUrl"] ?? "";
+#if (UseHangfire)
             _allCommands.Add(new("dev-hangfire", "Hangfire Background Jobs", "Open recurring jobs & background queue dashboard", "Developer Tools", Icons.Material.Rounded.PendingActions, "External", "queue tasks worker", async () => {
                 await JSRuntime.InvokeVoidAsync("open", $"{apiBase}/hangfire", "_blank");
             }));
+#endif
 
             _allCommands.Add(new("dev-scalar", "Scalar API Documentation", "Interactive OpenAPI documentation & test client", "Developer Tools", Icons.Material.Rounded.Api, "External", "docs swagger openapi rest", async () => {
                 await JSRuntime.InvokeVoidAsync("open", $"{apiBase}/scalar/v1", "_blank");

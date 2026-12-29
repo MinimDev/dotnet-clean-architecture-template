@@ -30,7 +30,9 @@ services:
       - ASPNETCORE_URLS=http://+:8080;https://+:8081
       - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=CleanArchitectureDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong@Password123};TrustServerCertificate=True;MultipleActiveResultSets=true
       - ConnectionStrings__IdentityConnection=Server=sqlserver;Database=CleanArchitectureIdentityDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong@Password123};TrustServerCertificate=True;MultipleActiveResultSets=true
+#+#if (UseHangfire)
       - ConnectionStrings__HangfireConnection=Server=sqlserver;Database=CleanArchitectureHangfireDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong@Password123};TrustServerCertificate=True;MultipleActiveResultSets=true
+#+#endif
       - Jwt__Secret=${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
       - Jwt__Issuer=CleanArchitecture.WebAPI
       - Jwt__Audience=CleanArchitecture.Client

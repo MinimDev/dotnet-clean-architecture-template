@@ -21,8 +21,10 @@ using OpenTelemetry.Resources;
 using OpenTelemetry.Exporter;
 #endif
 using System.Threading.RateLimiting;
+#if (UseHangfire)
 using Hangfire;
 using Hangfire.SqlServer;
+#endif
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Swashbuckle.AspNetCore.SwaggerGen;
@@ -220,8 +222,10 @@ builder.Services.AddOutputCache(options =>
         .Tag("products"));
 });
 
+#if (UseHangfire)
 // ─── Hangfire ─────────────────────────────────────────────────────────────────
 builder.Services.AddHangfireInfrastructure(builder.Configuration, builder.Environment);
+#endif
 
 // ─── Health Checks ────────────────────────────────────────────────────────────
 builder.Services.AddHealthChecks()
@@ -294,7 +298,9 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseOutputCache();
+#if (UseHangfire)
 app.UseHangfireDashboardIfEnabled();
+#endif
 
 app.MapControllers();
 
@@ -346,7 +352,9 @@ try
                 return;
 
             var primaryUrl = addresses[0];
+#if (UseHangfire)
             var hangfireEnabled = app.Configuration.GetValue("Hangfire:Dashboard:Enabled", app.Environment.IsDevelopment());
+#endif
 
             Console.WriteLine();
             Console.WriteLine("  ──────────────────────────────────────────────────────────────");
@@ -359,10 +367,12 @@ try
             {
                 Console.WriteLine($"  Scalar API Docs   : {primaryUrl}/scalar/v1");
             }
+#if (UseHangfire)
             if (hangfireEnabled)
             {
                 Console.WriteLine($"  Hangfire Dashboard: {primaryUrl}/hangfire");
             }
+#endif
             Console.WriteLine($"  Health Check      : {primaryUrl}/health");
             Console.WriteLine("  ──────────────────────────────────────────────────────────────");
             Console.WriteLine();

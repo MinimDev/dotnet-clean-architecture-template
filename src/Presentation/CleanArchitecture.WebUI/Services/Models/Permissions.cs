@@ -37,10 +37,12 @@ public static class Permissions
         public const string Manage = "Permissions.Notifications.Manage";
     }
 
+#if (UseHangfire)
     public static class Jobs
     {
         public const string Manage = "Permissions.Jobs.Manage";
     }
+#endif
 
     public static IReadOnlyDictionary<string, List<string>> GetGrouped()
     {
@@ -51,7 +53,9 @@ public static class Permissions
             ["Audit Logs"] = new() { AuditLogs.View },
             ["App Settings"] = new() { AppSettings.View, AppSettings.Edit },
             ["Notifications"] = new() { Notifications.View, Notifications.Manage },
-            ["Jobs"] = new() { Jobs.Manage }
+#if (UseHangfire)
+            ["Jobs"] = new() { Jobs.Manage },
+#endif
         };
     }
 }

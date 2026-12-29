@@ -64,6 +64,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             services.AddDbContext<IdentityDbContext>(options =>
                 options.UseSqlite(_identityConnection));
 
+#if (UseHangfire)
             // ── Skip Hangfire ───────────────────────────────────────────────────────────
             var hangfireDescriptors = services
                 .Where(d => d.ServiceType.Namespace != null &&
@@ -71,6 +72,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 .ToList();
             foreach (var d in hangfireDescriptors)
                 services.Remove(d);
+#endif
         });
     }
 

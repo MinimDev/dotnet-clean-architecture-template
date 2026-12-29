@@ -54,9 +54,11 @@
         {
             <div class="nav-section-title mt-4">Developer Tools</div>
             
+@*#if (UseHangfire)*@
             <MudNavLink Href="@($"{Configuration["ApiBaseUrl"]}/hangfire")" Target="_blank" Icon="@Icons.Material.Rounded.PendingActions" Class="nav-item-modern">
                 Hangfire Jobs
             </MudNavLink>
+@*#endif*@
             <MudNavLink Href="@($"{Configuration["ApiBaseUrl"]}/scalar/v1")" Target="_blank" Icon="@Icons.Material.Rounded.Api" Class="nav-item-modern">
                 Scalar OpenAPI
             </MudNavLink>

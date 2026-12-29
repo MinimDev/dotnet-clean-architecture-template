@@ -37,15 +37,16 @@
 
   <!-- Messaging & Background Jobs -->
   <ItemGroup>
+    <!--#if (UseHangfire)-->
     <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
     <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
     <PackageVersion Include="Hangfire.SqlServer" Version="1.8.25" />
+    <!--#endif-->
     <!--#if (UseMessaging)-->
     <!-- Stay on MassTransit v8.x (Apache-2.0 Open Source); v9+ requires a paid commercial license -->
     <PackageVersion Include="MassTransit" Version="8.5.13" />
     <PackageVersion Include="MassTransit.ActiveMQ" Version="8.5.13" />
     <PackageVersion Include="MassTransit.RabbitMQ" Version="8.5.13" />
-    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <!--#endif-->
   </ItemGroup>
 
@@ -85,6 +86,7 @@
     <PackageVersion Include="Apache.NMS.AMQP" Version="2.4.0" />
     <!--#endif-->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.16" />
   </ItemGroup>

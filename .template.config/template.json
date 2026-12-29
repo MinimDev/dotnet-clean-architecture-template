@@ -65,6 +65,15 @@
           "exclude": [
             "src/Infrastructure/CleanArchitecture.Infrastructure.Messaging/**"
           ]
+        },
+        {
+          "condition": "(!UseHangfire)",
+          "exclude": [
+            "src/Presentation/CleanArchitecture.WebAPI/Infrastructure/HangfireSetupExtensions.cs",
+            "src/Presentation/CleanArchitecture.WebAPI/Controllers/JobsController.cs",
+            "src/Core/CleanArchitecture.Application/Common/Interfaces/Jobs/**",
+            "src/Infrastructure/CleanArchitecture.Infrastructure.Shared/Jobs/**"
+          ]
         }
       ]
     }
@@ -110,6 +119,13 @@
       "defaultValue": "true",
       "displayName": "Include Distributed Messaging (MassTransit)",
       "description": "Include CleanArchitecture.Infrastructure.Messaging with MassTransit (InMemory, RabbitMQ, ActiveMQ)."
+    },
+    "UseHangfire": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "Include Background Jobs (Hangfire)",
+      "description": "Include Hangfire background job server, dashboard, JobsController, and job permissions."
     }
   },
   "SpecialCustomOperations": {

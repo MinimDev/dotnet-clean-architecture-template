@@ -194,6 +194,7 @@
                             </div>
                         </MudListItem>
 
+@*#if (UseHangfire)*@
                         <!-- Hangfire Dashboard -->
                         <MudListItem Class="pa-3 mb-2 rounded-xl" Style="border: 1px solid var(--mud-palette-lines-default);"
                                      OnClick='() => OpenExternalUrl($"{Configuration["ApiBaseUrl"]}/hangfire")'>
@@ -210,6 +211,7 @@
                                 <MudIcon Icon="@Icons.Material.Rounded.OpenInNew" Size="Size.Small" Color="Color.Secondary" />
                             </div>
                         </MudListItem>
+@*#endif*@
 
                         <!-- API Health Check -->
                         <MudListItem Class="pa-3 mb-2 rounded-xl" Style="border: 1px solid var(--mud-palette-lines-default);"
