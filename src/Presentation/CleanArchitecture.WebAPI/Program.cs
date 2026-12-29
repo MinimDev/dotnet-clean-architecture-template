@@ -332,16 +332,25 @@ try
     if (!app.Environment.IsEnvironment("Testing"))
     {
         using var scope = app.Services.CreateScope();
-        if (app.Environment.IsDevelopment())
+        var autoMigrate = app.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDevelopment());
+        if (autoMigrate)
         {
             var appDb = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            if (!appDb.Database.GetMigrations().Any())
+            if (appDb.Database.GetMigrations().Any())
+            {
+                await appDb.Database.MigrateAsync();
+            }
+            else
             {
                 await appDb.Database.EnsureCreatedAsync();
             }
 
             var identityDb = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-            if (!identityDb.Database.GetMigrations().Any())
+            if (identityDb.Database.GetMigrations().Any())
+            {
+                await identityDb.Database.MigrateAsync();
+            }
+            else
             {
                 await identityDb.Database.EnsureCreatedAsync();
             }
