@@ -211,40 +211,102 @@ YourProject/
 
 ### Prerequisites
 * [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-* SQL Server (Local, Express, or Docker)
-* Visual Studio 2022/2026, VS Code, or Rider
+* Database engine matching your `--database` choice: **SQL Server** *(default)*, **PostgreSQL**, or **SQLite** *(zero setup)*
+* Visual Studio 2022/2026, VS Code, or JetBrains Rider
+* EF Core CLI tool *(optional, for manual CLI migrations)*: `dotnet tool install --global dotnet-ef`
 
 ### Step 1: Configure Connection Strings
-In `src/Presentation/YourProject.WebAPI/appsettings.json`:
+Update your connection strings in `src/Presentation/YourProject.WebAPI/appsettings.Development.json` (used when running locally in `Development`) and `appsettings.json` (used as base/Production template):
 
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost;Database=CleanArchitectureDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true",
-    "IdentityConnection": "Server=localhost;Database=CleanArchitectureIdentityDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true",
-    "HangfireConnection": "Server=localhost;Database=CleanArchitectureHangfireDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+    "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=YourProjectDb_Dev;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true",
+    "IdentityConnection": "Server=localhost\\SQLEXPRESS;Database=YourProjectIdentityDb_Dev;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+  },
+  "Database": {
+    "AutoMigrate": true
   }
 }
 ```
 
-> **Using Docker SQL Server or Linux/macOS?**  
-> Simply change `Trusted_Connection=True;` to `User Id=sa;Password=Your_password123;`.
+* **SQL Server on Docker / Linux / macOS:** Replace `Trusted_Connection=True;` with `User Id=sa;Password=YourStrong@Password123;`.
+* **PostgreSQL (`--database postgresql`):** `"Host=localhost;Port=5432;Database=YourProjectDb_Dev;Username=postgres;Password=postgres"`
+* **SQLite (`--database sqlite`):** `"Data Source=YourProject_Dev.db"`
 
-### Step 2: Apply Database Migrations
-Run the migrations for both the Application and Identity databases:
+### Step 2: Database Migrations & Updating Databases
 
+This solution isolates business data and security credentials into **two separate `DbContext`s** (and two separate databases by default):
+
+1. **`ApplicationDbContext`** (`DefaultConnection`, project `YourProject.Infrastructure.Persistence`) — Business entities (e.g., `Products`), `AuditLogs`, `AppSettings`, `Notifications`.
+2. **`IdentityDbContext`** (`IdentityConnection`, project `YourProject.Infrastructure.Identity`) — `AspNetUsers`, `AspNetRoles`, `RolePermissions`, `RefreshTokens`.
+
+#### A. Automatic Startup Migration in `Development` (`Database:AutoMigrate`)
+In `appsettings.Development.json`, `"Database": { "AutoMigrate": true }` is enabled by default (and set to `false` in `appsettings.json` for Production least-privilege safety). When you press **F5** or run `dotnet run` in `Development`:
+* If compiled EF Core migrations exist for a `DbContext`, `WebAPI` automatically executes `Database.MigrateAsync()` on **both** `ApplicationDbContext` and `IdentityDbContext` before seeding roles and demo users.
+* If no migrations exist yet (for example, right after scaffolding with `--database postgresql`, `--database sqlite`, or `--include-sample false`), `WebAPI` initializes the schema via `Database.EnsureCreatedAsync()`.
+
+> **Important Tip for `--database postgresql`, `--database sqlite`, or `--include-sample false`:**  
+> Pre-generated SQL Server migrations are excluded in those modes so you can generate clean native migrations for your chosen database and entities. Generate your initial migrations (**Section B** below) *before* running the app, or drop the temporary local dev `.db`/database once (`dotnet ef database drop`) before switching from `EnsureCreated` to `Migrate`.
+
+#### B. Creating a New Migration (After Adding or Modifying Entities / Using ArchStudio)
+
+Whenever you add or modify an entity (manually or via **MinimDev ArchStudio**), create a new migration:
+
+**Option 1 — Using `.NET CLI` (from Solution Root):**
 ```bash
-# Update Application Database (Products, AuditLogs, AppSettings, Notifications)
+# 1. Create migration for ApplicationDbContext (business entities, audit, settings, notifications)
+dotnet ef migrations add AddCustomerEntity \
+  --project "src/Infrastructure/YourProject.Infrastructure.Persistence" \
+  --startup-project "src/Presentation/YourProject.WebAPI" \
+  --context ApplicationDbContext
+
+# 2. (Only if you modified Identity models or initialized PostgreSQL/SQLite) Create migration for IdentityDbContext
+dotnet ef migrations add InitialIdentity \
+  --project "src/Infrastructure/YourProject.Infrastructure.Identity" \
+  --startup-project "src/Presentation/YourProject.WebAPI" \
+  --context IdentityDbContext
+```
+
+**Option 2 — Using Visual Studio Package Manager Console (PMC):**
+1. Set **Startup Project** in Solution Explorer to `YourProject.WebAPI`.
+2. Open **Tools ➔ NuGet Package Manager ➔ Package Manager Console**:
+```powershell
+# 1. For ApplicationDbContext: set PMC "Default project" dropdown to:
+#    src\Infrastructure\YourProject.Infrastructure.Persistence
+Add-Migration AddCustomerEntity -Context ApplicationDbContext
+
+# 2. For IdentityDbContext (when needed): set PMC "Default project" dropdown to:
+#    src\Infrastructure\YourProject.Infrastructure.Identity
+Add-Migration InitialIdentity -Context IdentityDbContext
+```
+
+#### C. Applying Migrations (`Update-Database` / `dotnet ef database update`)
+
+Because there are **two `DbContext`s**, manual database updates must be executed for **both** `ApplicationDbContext` and `IdentityDbContext`:
+
+**Option 1 — Using `.NET CLI` (from Solution Root):**
+```bash
+# 1. Update Application Database (Products, AuditLogs, AppSettings, Notifications)
 dotnet ef database update \
   --project "src/Infrastructure/YourProject.Infrastructure.Persistence" \
   --startup-project "src/Presentation/YourProject.WebAPI" \
   --context ApplicationDbContext
 
-# Update Identity Database (Users, Roles, RolePermissions, RefreshTokens)
+# 2. Update Identity Database (AspNetRoles, AspNetUsers, RolePermissions, RefreshTokens)
 dotnet ef database update \
   --project "src/Infrastructure/YourProject.Infrastructure.Identity" \
   --startup-project "src/Presentation/YourProject.WebAPI" \
   --context IdentityDbContext
+```
+
+**Option 2 — Using Visual Studio Package Manager Console (PMC):**
+```powershell
+# 1. Set PMC "Default project" dropdown to: src\Infrastructure\YourProject.Infrastructure.Persistence
+Update-Database -Context ApplicationDbContext
+
+# 2. Set PMC "Default project" dropdown to: src\Infrastructure\YourProject.Infrastructure.Identity
+Update-Database -Context IdentityDbContext
 ```
 
 ### Step 3: Run the Solution
@@ -497,11 +559,12 @@ The WebAPI will be reachable at `http://localhost:8080`.
 
 ---
 
-## 🔒 Security Configuration Reference (v1.10.0)
+## 🔒 Security & Runtime Configuration Reference
 
 | Setting / Env Var | Development Default | Production Default | Purpose |
 |---|---|---|---|
 | `Jwt:Secret` (`Jwt__Secret`) | Placeholder in `appsettings.Development.json` | **Required** (`>= 32` bytes, non-placeholder) | Validated at startup by `JwtSecretValidator` |
+| `Database:AutoMigrate` | `true` | `false` *(least-privilege)* | Auto-applies pending `ApplicationDbContext` & `IdentityDbContext` migrations at startup before seeding |
 | `Seed:Admin:Email` & `Seed:Admin:Password` | Seeds demo `admin@localhost` & `member@localhost` | Not seeded unless configured | Prevents default credentials in production (`IdentityDatabaseSeeder`) |
 | `Registration:Enabled` | `true` | `true` *(set `false` for internal apps)* | Controls public `/api/v1/Auth/register` endpoint (`403` when disabled) |
 | `Identity:Lockout:MaxFailedAccessAttempts` | `5` (`15m` duration) | `5` (`15m` duration) | Protects accounts against credential stuffing / brute-force |
@@ -518,7 +581,7 @@ The WebAPI will be reachable at `http://localhost:8080`.
 The template comes equipped with a comprehensive testing pyramid (Domain, Application Unit, Architecture, and End-to-End Integration suites):
 
 ```bash
-# Run all 105 tests across Domain, Application, Architecture, and Integration suites
+# Run all 106 tests across Domain, Application, Architecture, and Integration suites
 dotnet test
 
 # Run tests with detailed test execution report

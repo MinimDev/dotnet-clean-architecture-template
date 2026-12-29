@@ -284,10 +284,22 @@ The solution cleanly decouples application domain data from security and backgro
 |---|---|---|
 | [`ApplicationDbContext`](../src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/ApplicationDbContext.cs) | `CleanArchitectureDb` | Stores core business entities (`Products`, `AuditLogs`, `AppSettings`, `Notifications`). Maintained via Persistence layer EF Core migrations. |
 | [`IdentityDbContext`](../src/Infrastructure/CleanArchitecture.Infrastructure.Identity/IdentityDbContext.cs) | `CleanArchitectureIdentityDb` | Stores ASP.NET Core Identity tables (`AspNetUsers`, `AspNetRoles`, `RoleClaims`, `RolePermissions`, `RefreshTokens`). Maintained via Identity layer migrations. |
-| **Hangfire Storage** | `CleanArchitectureHangfireDb` | Stores scheduler states and persistent background jobs. Auto-created in `Development` (`Hangfire:AutoCreateDatabase = true`); pre-provisioned with least-privilege credentials in `Production`. |
+| **Hangfire Storage** | `CleanArchitectureHangfireDb` | Stores scheduler states and persistent background jobs (`Hangfire.SqlServer`, `Hangfire.PostgreSql`, or `Hangfire.InMemory` for SQLite). Auto-created in `Development` (`Hangfire:AutoCreateDatabase = true`); pre-provisioned with least-privilege credentials in `Production`. |
 
 > [!NOTE]
 > Separating Identity and Application databases simplifies enterprise security compliance (e.g. isolating sensitive credential databases from transaction databases across physical servers).
+
+### Multi-Provider Support & Migration Lifecycle (`Database:AutoMigrate`)
+
+1. **Supported Providers (`--database`):**
+   - `sqlserver` *(default)*: `Microsoft.EntityFrameworkCore.SqlServer` + pre-generated initial migrations in `Persistence/Migrations` and `Identity/Migrations`.
+   - `postgresql`: `Npgsql.EntityFrameworkCore.PostgreSQL` (SQL Server migrations are excluded at scaffold time so native PostgreSQL migrations can be generated cleanly).
+   - `sqlite`: `Microsoft.EntityFrameworkCore.Sqlite` (local file database, zero external server setup).
+2. **Design-Time DbContext Factories:**
+   - [`ApplicationDbContextFactory`](../src/Infrastructure/CleanArchitecture.Infrastructure.Persistence/ApplicationDbContextFactory.cs) and [`IdentityDbContextFactory`](../src/Infrastructure/CleanArchitecture.Infrastructure.Identity/IdentityDbContextFactory.cs) implement `IDesignTimeDbContextFactory<TContext>`, resolving `WebAPI/appsettings*.json` automatically so `dotnet ef` and Visual Studio Package Manager Console (`Add-Migration` / `Update-Database`) work reliably across Windows, Linux, and macOS without booting the full Kestrel host.
+3. **Startup Migration Gating (`Database:AutoMigrate`):**
+   - **`Development` (`appsettings.Development.json` -> `Database:AutoMigrate = true`):** On startup (prior to `IdentityDatabaseSeeder.SeedAsync()`), `WebAPI` checks `Database.GetMigrations().Any()` for **both** `ApplicationDbContext` and `IdentityDbContext`. If migrations exist, it executes `MigrateAsync()`; otherwise (e.g., fresh `postgresql`, `sqlite`, or `--include-sample false` project before initial migration generation), it falls back to `EnsureCreatedAsync()`.
+   - **`Production` (`appsettings.json` -> `Database:AutoMigrate = false`):** Disabled by default to enforce least-privilege database runtime accounts (migrations should be applied in CI/CD release pipelines via `dotnet ef database update` or EF Core migration bundles for both `ApplicationDbContext` and `IdentityDbContext`).
 
 ---
 
