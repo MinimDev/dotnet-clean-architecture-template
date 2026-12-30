@@ -5,13 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.11.1] - 2026-12-29
+## [1.11.1] - 2026-12-30
 
 ### Fixed
-- **OpenAPI Bearer Scheme & Offline Scalar UI**: Switched the JWT security scheme to OpenAPI 3.0 HTTP Bearer and upgraded offline Scalar UI to `v1.89.0` (`653d7b1`).
+- **OpenAPI 3.0 HTTP Bearer Authentication**: Switched `ConfigureSwaggerOptions` JWT security scheme from legacy `SecuritySchemeType.ApiKey` to `SecuritySchemeType.Http` (`Scheme = "bearer"`, `BearerFormat = "JWT"`). Scalar UI, Swagger UI, and Postman imports now automatically prepend `Bearer ` so users only need to paste the raw `accessToken` (`653d7b1`).
+- **Explicit `IdentityDbContext` Migrations Assembly**: Configured `MigrationsAssembly(typeof(IdentityDbContext).Assembly.FullName)` explicitly in `Infrastructure.Identity/DependencyInjection.cs` across SQL Server, PostgreSQL, and SQLite, matching `Infrastructure.Persistence`.
 
 ### Changed
-- **Explicit Database Migration Workflow**: Removed automatic `AutoMigrate` execution on application startup and documented the explicit `InitApplicationDbContext` and `InitIdentity` migration workflow (`2468882`).
+- **Offline Scalar UI Upgrade**: Updated the bundled self-hosted `@scalar/api-reference` asset (`wwwroot/js/scalar.min.js`) from `1.53.1` to **`1.89.0`** (100% offline capable, no CDN dependency).
+- **Explicit Migration Workflow (Zero Implicit Startup DDL)**: Removed implicit `EnsureCreatedAsync()` / auto-migration on startup in `WebAPI/Program.cs` so schema changes remain 100% deterministic under EF Core migrations (`InitApplicationDbContext` & `InitIdentity` → `database update` / `Update-Database` for both `ApplicationDbContext` and `IdentityDbContext`) (`2468882`).
+
+### Documentation
+- Added step-by-step multi-`DbContext` migration initialization (`InitApplicationDbContext` & `InitIdentity`) and `database update` / `Update-Database` instructions for both `.NET CLI` and Visual Studio Package Manager Console in `README.md`, `docs/ARCHITECTURE.md`, and ArchStudio `User_Guide.md`.
 
 ## [1.11.0] - 2026-12-29
 

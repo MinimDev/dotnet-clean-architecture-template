@@ -60,7 +60,7 @@ Tailor every new project to its exact architectural footprint — unused project
 
 Most Clean Architecture templates offer bare-bones skeletons with legacy reflection and mock implementations. **Minimdev Clean Architecture** is built from the ground up to be an **enterprise workhorse** that you can immediately take to production:
 
-| Feature | Minimdev Clean Architecture v1.11.0 | Traditional Templates |
+| Feature | Minimdev Clean Architecture v1.11.1 | Traditional Templates |
 |---|---|---|
 | **Modular Scaffolding** | 🧩 **8 Interactive Parameters** (`sqlserver` / `postgresql` / `sqlite`, optional WebUI, Messaging, Hangfire, OTel, Sample, Docker, Tests) | ❌ Rigid all-or-nothing monolith |
 | **CQRS Dispatcher** | 🚀 **Source-Generated `Mediator`** (Compile-time, zero reflection, `ValueTask` zero-allocation, Native AOT ready) | 🐢 Reflection-heavy `MediatR` |

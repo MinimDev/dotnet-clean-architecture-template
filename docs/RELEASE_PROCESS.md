@@ -11,7 +11,7 @@ The publishing workflow uses **GitHub Actions** with **NuGet OIDC Trusted Publis
 ### Step 1: Version Preparation & Release Notes
 Before initiating a release, ensure the following files are updated:
 1. **`Minimdev.CleanArchitecture.Template.csproj`**:
-   - Update `<Version>` (e.g., `1.10.0-rc1` or `1.10.0`).
+   - Update `<Version>` (e.g., `1.11.1-rc1` or `1.11.1`).
    - Update `<PackageReleaseNotes>` with a summary of new features and fixes.
 2. **`CHANGELOG.md`**:
    - Add the new version section following [Keep a Changelog](https://keepachangelog.com/).
@@ -34,7 +34,7 @@ dotnet pack Minimdev.CleanArchitecture.Template.csproj -c Release
 ### Step 3: Commit & Push to `main` Branch
 ```bash
 git add .
-git commit -m "chore(release): prepare v1.10.0"
+git commit -m "chore(release): prepare v1.11.1"
 git push origin main
 ```
 
@@ -42,10 +42,10 @@ git push origin main
 Pushing a tag matching the `v*` pattern automatically triggers the GitHub Actions workflow to pack and publish the package to NuGet:
 ```bash
 # Create local git tag
-git tag -a v1.10.0 -m "Release v1.10.0"
+git tag -a v1.11.1 -m "Release v1.11.1"
 
 # Push tag to remote repository
-git push origin v1.10.0
+git push origin v1.11.1
 ```
 
 ### Step 5: Monitoring & Release Verification
