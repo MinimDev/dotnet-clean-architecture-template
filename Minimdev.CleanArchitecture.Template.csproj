@@ -17,7 +17,7 @@
     <PackageProjectUrl>https://docs.minimdev.com</PackageProjectUrl>
     <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>1.11.1</Version>
+    <Version>1.11.2</Version>
     <PackageReleaseNotes>v1.11.1 OpenAPI Bearer Fix, Scalar UI Upgrade &amp; Explicit Migration Workflow: Switched the JWT security scheme to OpenAPI 3.0 HTTP Bearer and upgraded offline Scalar UI to v1.89.0. Removed automatic startup AutoMigrate execution and documented the explicit InitApplicationDbContext and InitIdentity migration workflow.
 
 v1.11.0 Modular Template Parameters &amp; Multi-Database Support: Added 8 interactive CLI and Visual Studio / Rider New Project wizard parameters: --database (sqlserver, postgresql, sqlite), --use-webui, --include-sample (blank-slate project option), --use-messaging (with automatic NullEventBus fallback), --use-hangfire, --use-otel, --include-docker, and --include-tests. Aligned MassTransit on v8.5.13 (Apache-2.0 Open Source) with zero transitive vulnerabilities and 106 passing automated tests.</PackageReleaseNotes>
